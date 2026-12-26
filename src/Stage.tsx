@@ -21,6 +21,8 @@ type Mode = 'word' | 'add' | 'sub'
 type Screen = 'start' | 'play' | 'gift' | 'album'
 const MODES: Mode[] = ['word', 'add', 'sub']
 const STONES = 6
+const BEAR_TAPS = 3
+const BEAR_TAP_WINDOW_MS = 2000
 const FIRST_WORD_LEN = 4
 const WORDS_PER_EXTRA_LETTER = 4
 interface RoundT {
@@ -186,6 +188,16 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     setDone(0); setScreen('play'); next(0)
   }
 
+  // Tapping the bear a few times in quick succession calls the dog in.
+  const [poke, setPoke] = useState(0)
+  const bearTaps = useRef<number[]>([])
+  const tapBear = () => {
+    const now = Date.now()
+    bearTaps.current = [...bearTaps.current.filter((t) => now - t < BEAR_TAP_WINDOW_MS), now]
+    sfx.tap()
+    if (bearTaps.current.length >= BEAR_TAPS) { bearTaps.current = []; setPoke((n) => n + 1) }
+  }
+
   const stageRef = useRef<HTMLDivElement>(null)
   const openGift = () => {
     if (opened) return
@@ -225,12 +237,12 @@ export function Stage({ cfg }: { cfg: Cfg }) {
       )}
     </div>
   )
-  const bear = <div className="mascot-wrap"><Mascot state={mascot} /></div>
+  const bear = <div className="mascot-wrap"><Mascot state={mascot} onTap={tapBear} /></div>
 
   return (
       <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
         <div className="blob b1" /><div className="blob b2" />
-        <Dog active={screen === 'play' || screen === 'start'} />
+        <Dog active={screen === 'play' || screen === 'start'} poke={poke} />
 
         {screen === 'start' && (
           <div className="center">
@@ -242,7 +254,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
                   : <Gift key={i} />
               ))}
             </div>
-            <Mascot state={goalMet ? 'sleep' : 'idle'} />
+            <Mascot state={goalMet ? 'sleep' : 'idle'} onTap={tapBear} />
             <motion.button
               className="play" data-small={goalMet} onPointerDown={start}
               initial={{ scale: 0 }} animate={{ scale: [1, 1.07, 1] }} whileTap={{ scale: 0.88 }}

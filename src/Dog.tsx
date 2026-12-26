@@ -19,7 +19,8 @@ let seq = 0
 const makeGag = (kind: Kind = pick(KINDS)): Gag =>
   ({ id: ++seq, kind, side: pick(SIDES), at: 12 + Math.random() * 60, flip: Math.random() < 0.5 })
 
-export function Dog({ active }: { active: boolean }) {
+/** `poke`: bump it to call her in right now (the bear was tapped a few times). */
+export function Dog({ active, poke }: { active: boolean; poke: number }) {
   const [gag, setGag] = useState<Gag | null>(null)
   const [shown, setShown] = useState(0)
 
@@ -28,6 +29,11 @@ export function Dog({ active }: { active: boolean }) {
     const t = window.setTimeout(() => setGag(makeGag()), between(shown ? NEXT_MS : FIRST_MS))
     return () => clearTimeout(t)
   }, [active, gag, shown])
+
+  useEffect(() => {
+    if (poke && active) setGag((g) => g ?? makeGag())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poke])
 
   useEffect(() => {
     if (!gag) return
