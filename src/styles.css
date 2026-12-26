@@ -105,10 +105,41 @@ button { font: inherit; color: inherit; }
 .road { position: absolute; left: 0; top: 0; height: 75cqw; display: block; }
 .road .track { fill: none; stroke: rgb(255 255 255 / .55); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
 .decor { position: absolute; opacity: .85; pointer-events: none; }
+.decor { transform-origin: 50% 100%; animation: sway 4s ease-in-out infinite alternate; }
+.decor:nth-of-type(3n) { animation-duration: 5.5s; animation-delay: -2s; }
+.decor:nth-of-type(3n+1) { animation-duration: 3.4s; animation-delay: -1s; }
+@keyframes sway { from { rotate: -5deg; } to { rotate: 5deg; } }
+
+/* ── moving scenery ── */
+.amb { position: absolute; top: 0; height: 75cqw; overflow: hidden; pointer-events: none; content-visibility: auto; contain-intrinsic-size: auto 75cqw; }
+.amb > i, .amb > img { position: absolute; display: block; animation-delay: var(--d); animation-duration: var(--t); animation-iteration-count: infinite; }
+.flake { width: 1cqw; height: 1cqw; border-radius: 50%; background: #fff; scale: var(--s); box-shadow: 0 0 .6cqw rgb(120 160 220 / .5); top: -3cqw !important; animation-name: fall; animation-timing-function: linear; }
+.leaf { width: 3.4cqw; top: -5cqw !important; animation-name: fall, sway; animation-timing-function: linear, ease-in-out; animation-direction: normal, alternate; animation-duration: calc(var(--t) * 1.6), 2.2s; }
+@keyframes fall { to { translate: 6cqw 84cqw; } }
+.twinkle { width: .9cqw; height: .9cqw; border-radius: 50%; background: #fff; scale: var(--s); animation-name: twinkle; animation-duration: calc(var(--t) / 3); animation-timing-function: ease-in-out; animation-direction: alternate; }
+@keyframes twinkle { from { opacity: .15; } to { opacity: 1; } }
+.cloud { width: 9cqw; top: calc(2cqw + var(--s) * 6cqw) !important; opacity: .9; animation-name: drift; animation-duration: calc(var(--t) * 5); animation-timing-function: linear; animation-direction: alternate; }
+@keyframes drift { to { translate: 26cqw 0; } }
+.flutter { width: 4cqw; animation-name: flutter; animation-duration: calc(var(--t) * 1.4); animation-timing-function: ease-in-out; animation-direction: alternate; }
+@keyframes flutter { 0% { translate: 0 0; rotate: -12deg; } 25% { translate: 6cqw -5cqw; rotate: 10deg; } 50% { translate: 12cqw 2cqw; rotate: -8deg; } 75% { translate: 18cqw -6cqw; rotate: 12deg; } 100% { translate: 24cqw 0; rotate: -10deg; } }
+.waves { position: absolute; left: 0; right: 0; bottom: 0; height: 16cqw; background-repeat: repeat-x; background-size: 16cqw 100%; animation: tide 5s linear infinite; }
+.waves.w1 { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 22 Q25 2 50 22 T100 22 V100 H0Z' fill='%2374BFEA'/%3E%3C/svg%3E"); opacity: .75; }
+.waves.w2 { height: 11cqw; animation-duration: 3.4s; animation-direction: reverse; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 26 Q25 4 50 26 T100 26 V100 H0Z' fill='%234FA6DC'/%3E%3C/svg%3E"); opacity: .8; }
+@keyframes tide { to { background-position-x: 16cqw; } }
+
+/* the sun, or over space the moon: stays put overhead while the map slides beneath it */
+.sky { position: sticky; left: 80cqw; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; }
+.sky img { position: absolute; left: 0; top: 2.5cqw; width: 15cqw; max-width: none; animation: turn 30s linear infinite, glow 4s ease-in-out infinite alternate; transition: opacity .8s; }
+.sky img[data-kind=space] { animation: glow 4s ease-in-out infinite alternate; }
+.sky img[data-kind=snow] { opacity: .45; }
+@keyframes turn { to { rotate: 360deg; } }
+@keyframes glow { from { filter: drop-shadow(0 0 .5cqw rgb(255 210 80 / .4)); } to { filter: drop-shadow(0 0 3cqw rgb(255 210 80 / .95)); } }
+
 .mark { position: absolute; width: 11cqw; margin: -19cqw 0 0 -5.5cqw; pointer-events: none; filter: drop-shadow(0 .6cqw .5cqw rgb(0 0 0 / .18)); }
 .mark[data-reached=false] { filter: grayscale(1) opacity(.4); }
 .mark[data-next=true] { filter: grayscale(.6) opacity(.75); }
 .walker { position: absolute; width: 13cqw; margin: -9.5cqw 0 0 -6.5cqw; pointer-events: none; z-index: 2; }
+.walker[data-left=true] img { scale: 1 1; }
 .walker img { display: block; width: 100%; scale: -1 1; filter: drop-shadow(0 .5cqw .4cqw rgb(0 0 0 / .25)); }
 .today { position: absolute; top: 2.5cqw; left: 3cqw; display: flex; gap: 1.6cqw; z-index: 3; padding: 1.2cqw 1.6cqw; border-radius: 5cqw; background: rgb(255 255 255 / .7); }
 .today > * { width: 6.5cqw; height: 6.5cqw; display: block; }

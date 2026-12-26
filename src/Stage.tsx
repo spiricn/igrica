@@ -154,6 +154,11 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     }, 1500)
   }
 
+  const candidates = round.mode === 'word' ? LETTERS : NUMERALS
+  const letters = [...round.answer]
+  /** What she has to write right now: the next letter of the word, or the number. */
+  const expected = round.mode === 'word' ? letters[pos] : round.answer
+
   // For walking through a path by hand in development: __solve() answers the current step correctly.
   useEffect(() => {
     if (!import.meta.env.DEV) return
@@ -161,11 +166,6 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     w.__solve = () => { if (stageRef.current && !solved) judge(true, stageRef.current) }
     return () => { delete w.__solve }
   })
-
-  const candidates = round.mode === 'word' ? LETTERS : NUMERALS
-  const letters = [...round.answer]
-  /** What she has to write right now: the next letter of the word, or the number. */
-  const expected = round.mode === 'word' ? letters[pos] : round.answer
 
   const key = (opt: string, el: HTMLElement) => {
     if (locked || solved) return
