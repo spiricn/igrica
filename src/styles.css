@@ -171,3 +171,42 @@ button { font: inherit; color: inherit; }
 .mini-walker { position: absolute; left: 50%; bottom: 55%; width: 8.5cqw; margin-left: -4.25cqw; scale: -1 1; pointer-events: none; z-index: 2; }
 div.goal { position: relative; }
 div.goal > img:first-child { width: 100%; display: block; }
+
+/* ── boss fight prototype (?boss) ── */
+.bossfight { grid-row: 1 / -1; position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; padding: 2cqw 5cqw 2cqw 3cqw; min-height: 0; }
+.bf-left { display: grid; grid-template-rows: 37cqw 1fr; height: 100%; min-height: 0; min-width: 0; }
+.bf-left .wpic { width: 13cqw; }
+.bf-left .equation { font-size: 10cqw; white-space: nowrap; }
+.arena { position: relative; border-radius: 4cqw; background: linear-gradient(to bottom, transparent 62%, var(--bg2) 62%); }
+.hp { position: absolute; top: 1cqw; display: flex; gap: .5cqw; }
+.hp-lula { left: 1cqw; }
+.hp-boss { right: 1cqw; flex-direction: row-reverse; }
+.hp img { width: 4cqw; display: block; transition: filter .3s, scale .3s; }
+.hp img[data-on=false] { filter: grayscale(1) opacity(.25); scale: .8; }
+.bf-lula { position: absolute; left: 2cqw; bottom: 5cqw; width: 15cqw; }
+.bf-lula > img:first-child { display: block; width: 100%; scale: -1 1; filter: drop-shadow(0 .5cqw .4cqw rgb(0 0 0 / .25)); }
+.bf-boss { position: absolute; right: 2cqw; bottom: 4cqw; width: 19cqw; }
+.bf-boss img { display: block; width: 100%; filter: drop-shadow(0 .6cqw .5cqw rgb(0 0 0 / .2)); }
+/* something to tap right now: a pulsing ring says so without words */
+.bf-lula[data-tap=true], .bf-boss[data-tap=true] { cursor: pointer; }
+.bf-lula[data-tap=true]::after, .bf-boss[data-tap=true]::after { content: ''; position: absolute; inset: -1.5cqw; border-radius: 50%; border: .9cqw solid var(--primary); animation: bf-ring .6s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes bf-ring { from { scale: .85; opacity: .4; } to { scale: 1.08; opacity: 1; } }
+.bf-splat { position: absolute; left: 15%; top: 5%; width: 70%; pointer-events: none; }
+.bf-shot { position: absolute; bottom: 9cqw; width: 6cqw; pointer-events: none; }
+.bf-bone { position: absolute; width: 10cqw; cursor: pointer; filter: drop-shadow(0 0 1.2cqw var(--primary)); z-index: 2; }
+.bf-pips { position: absolute; right: 3cqw; top: 7cqw; display: flex; gap: .8cqw; }
+.bf-pips i { width: 2.4cqw; height: 2.4cqw; border-radius: 50%; background: rgb(0 0 0 / .15); }
+.bf-pips i[data-on=true] { background: var(--primary); }
+.bf-over { display: grid; justify-items: center; gap: 1.5cqw; }
+.bf-over .play, .bf-setup .play { position: static; width: 15cqw; height: 15cqw; }
+.bf-back { border: 0; background: none; font: inherit; font-size: 2.4cqw; color: var(--ink); opacity: .5; cursor: pointer; text-decoration: underline; }
+.bf-setup { grid-row: 1 / -1; display: grid; justify-items: center; align-content: center; gap: 1.6cqw; font-size: 2.6cqw; }
+.bf-setup h1 { font-size: 4cqw; margin: 0 0 1cqw; }
+.bf-setup label { display: grid; grid-template-columns: 34cqw 26cqw; align-items: center; }
+.bf-setup label span { display: flex; align-items: center; gap: 1.5cqw; }
+.bf-setup label b { min-width: 8cqw; text-align: center; }
+.bf-setup button:not(.play) { font: inherit; border: 0; border-radius: 1.4cqw; padding: .6cqw 1.6cqw; background: var(--surface); color: var(--ink); cursor: pointer; box-shadow: 0 .4cqw 0 rgb(0 0 0 / .13); }
+.bf-setup button[data-on=true] { background: var(--primary); color: #fff; }
+.bf-bosses { display: flex; gap: 1.5cqw; margin-bottom: 1cqw; }
+.bf-bosses button { width: 10cqw; padding: .8cqw !important; }
+.bf-bosses img { width: 100%; display: block; }

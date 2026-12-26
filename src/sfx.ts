@@ -58,6 +58,13 @@ export const sfx = {
     tone(523, 523, 0, 0.18); tone(659, 659, 0.12, 0.2); tone(784, 784, 0.24, 0.36, 'sine', 0.15)
   },
   pop() { if (enabled) tone(900, 180, 0, 0.11, 'sine', 0.25) },
+  // ── boss fights ──
+  /** A hit on the boss: a hollow cartoon bonk. */
+  bonk() { if (enabled) { tone(300, 120, 0, 0.14, 'sine', 0.3); tone(620, 300, 0.02, 0.08, 'triangle', 0.14) } },
+  /** Something soft landing on Lula. */
+  splat() { if (enabled) { noise(0, 0.22, 900, 250, 0.22); tone(200, 90, 0, 0.16, 'sine', 0.2) } },
+  /** She flops over: a slide-whistle down, more funny than sad. */
+  flop() { if (enabled) { tone(700, 160, 0, 0.6, 'sine', 0.2); tone(160, 110, 0.62, 0.18, 'triangle', 0.2) } },
   // ── the dog ──
   /** Slide-whistle up, for popping into view. */
   boing() { if (enabled) tone(260, 980, 0, 0.38, 'sine', 0.2) },

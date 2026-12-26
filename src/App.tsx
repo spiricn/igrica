@@ -1,8 +1,11 @@
 import { useEffect } from 'react'
+import { BossLab } from './Boss.tsx'
 import { Stage } from './Stage.tsx'
 import { music } from './music.ts'
 import { setSound } from './sfx.ts'
 import { DEFAULT_CFG, themeVars } from './theme.ts'
+
+const BOSS_LAB = new URLSearchParams(location.search).has('boss')
 
 export default function App() {
   useEffect(() => { setSound(DEFAULT_CFG.sound) }, [])
@@ -32,7 +35,8 @@ export default function App() {
   }, [])
   return (
     <main className="game" style={themeVars(DEFAULT_CFG)}>
-      <Stage cfg={DEFAULT_CFG} />
+      {/* ?boss opens the boss-fight prototype in place of the game */}
+      {BOSS_LAB ? <BossLab cfg={DEFAULT_CFG} /> : <Stage cfg={DEFAULT_CFG} />}
     </main>
   )
 }
