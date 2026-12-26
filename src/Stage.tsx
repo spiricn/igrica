@@ -66,14 +66,14 @@ function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT)
   return { ...base, a, b, answer: String(a + b) }
 }
 
-function Objects({ n, pic, from = 0, delay = 0 }: { n: number; pic: string; from?: number; delay?: number }) {
+function Objects({ n, pic }: { n: number; pic: string }) {
   return (
     <div className="objects">
       {Array.from({ length: n }, (_, i) => (
         <motion.img
           key={i} src={moji(pic)} alt="" draggable={false}
-          initial={{ scale: 0, x: from }} animate={{ scale: 1, x: 0 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 16, delay: delay + i * 0.08 }}
+          initial={{ scale: 0 }} animate={{ scale: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 16, delay: i * 0.08 }}
         />
       ))}
     </div>
@@ -124,9 +124,8 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   // Round start: input stays locked until the scene has (roughly) finished arriving.
   useEffect(() => {
     if (screen !== 'play') return
-    const w = round.mode === 'add' ? window.setTimeout(() => sfx.whoosh(), 650) : 0
-    const t = window.setTimeout(() => { setLocked(false); setMascot('listening') }, round.mode === 'add' ? 1500 : 600)
-    return () => { clearTimeout(t); clearTimeout(w) }
+    const t = window.setTimeout(() => { setLocked(false); setMascot('listening') }, 600)
+    return () => clearTimeout(t)
   }, [round, screen])
 
   const burst = (el: Element, count: number) => {
@@ -230,15 +229,11 @@ export function Stage({ cfg }: { cfg: Cfg }) {
       )}
       {round.mode === 'count' && <Objects n={round.a} pic={round.pic} />}
       {round.mode === 'add' && (
-        <>
-          <div className="groups">
-            <Objects n={round.a} pic={round.pic} />
-            <Objects n={round.b} pic={round.pic} from={500} delay={0.6} />
-          </div>
-          <motion.div className="equation" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
-            {round.a} + {round.b} = <span className="q">{solved ? round.answer : '?'}</span>
-          </motion.div>
-        </>
+        // just the sum: nothing to count, she has to work it out
+        <motion.div className="equation" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 16 }}>
+          {round.a} + {round.b} = <span className="q">{solved ? round.answer : '?'}</span>
+        </motion.div>
       )}
     </div>
   )

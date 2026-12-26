@@ -45,7 +45,6 @@ button { font: inherit; color: inherit; }
 .slot[data-now=true] { outline: .6cqw solid var(--primary); outline-offset: .2cqw; }
 .slot[data-on=true] { color: var(--correct); }
 .slot b { font-weight: inherit; display: block; }
-.groups { display: flex; gap: 6cqw; align-items: center; }
 .objects { display: flex; flex-wrap: wrap; justify-content: center; gap: .5cqw; max-width: 42cqw; }
 .objects img { width: 11.5cqw; filter: drop-shadow(0 .5cqw .4cqw rgb(0 0 0 / .15)); }
 .equation { font-size: 9cqw; font-weight: var(--gw); line-height: 1; letter-spacing: .04em; }
@@ -59,9 +58,7 @@ button { font: inherit; color: inherit; }
 .draw .wpic { width: 19cqw; }
 .draw .objects { max-width: 40cqw; }
 .draw .objects img { width: 9.2cqw; }
-.draw .groups { gap: 4cqw; }
-.draw .groups .objects { max-width: 20cqw; }
-.draw .equation { font-size: 8cqw; }
+.draw .equation { font-size: 11cqw; white-space: nowrap; }
 .padcol { display: grid; justify-items: center; gap: 1.6cqw; }
 .pad { position: relative; width: 42cqw; height: 42cqw; border-radius: 5cqw; background: var(--surface); box-shadow: 0 1.1cqw 0 rgb(0 0 0 / .13), 0 2cqw 3cqw rgb(0 0 0 / .1); transition: opacity .25s; }
 .pad[data-locked=true] { opacity: .6; }

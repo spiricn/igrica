@@ -29,18 +29,4 @@ export const sfx = {
     tone(660, 660, 0, 0.16); tone(880, 880, 0.11, 0.18); tone(1320, 1320, 0.22, 0.32, 'sine', 0.14)
   },
   pop() { if (enabled) tone(900, 180, 0, 0.11, 'sine', 0.25) },
-  whoosh() {
-    if (!enabled) return
-    const c = ac(), t = c.currentTime, dur = 0.38
-    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate)
-    const d = buf.getChannelData(0)
-    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-    const src = c.createBufferSource(); src.buffer = buf
-    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.2
-    f.frequency.setValueAtTime(300, t); f.frequency.exponentialRampToValueAtTime(2600, t + dur)
-    const g = c.createGain()
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + dur * 0.5)
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-    src.connect(f).connect(g).connect(c.destination); src.start(t)
-  },
 }
