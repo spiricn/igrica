@@ -11,7 +11,9 @@ import { DrawPad } from './DrawPad.tsx'
 import { judge as judgeInk } from './recognizer/index.ts'
 import type { Pt } from './recognizer/index.ts'
 import { TripMap } from './Map.tsx'
-import { STEPS, TOTAL_LEGS, nextMark } from './journey.ts'
+import { Passport, Stamp } from './Passport.tsx'
+import { REGION_LEGS, STEPS, nextMark, region } from './journey.ts'
+import type { Region } from './journey.ts'
 import { Dog } from './Dog.tsx'
 import { KEY, fresh, load, persist, weight } from './store.ts'
 import type { Save } from './store.ts'
@@ -80,6 +82,9 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   const [free, setFree] = useState(false)
   /** Back on the map straight after a finished path: she walks to the landmark she just earned. */
   const [arriving, setArriving] = useState(false)
+  /** The stamp she has just earned by reaching a region's emblem, while it is shown off. */
+  const [stamp, setStamp] = useState<Region | null>(null)
+  const [passport, setPassport] = useState(false)
   const order = useRef<Mode[]>(MODES)
   const missed = useRef(false)
   const [done, setDone] = useState(0)
@@ -189,7 +194,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     if (s !== saveRef.current) commit(s)
     setFree(s.today.length >= cfg.dailyGoal)
     order.current = shuffle([...MODES, ...MODES])
-    setArriving(false); setDone(0); setScreen('play'); next(0)
+    setArriving(false); setStamp(null); setPassport(false); setDone(0); setScreen('play'); next(0)
   }
 
   // Tapping the bear a few times in quick succession calls the dog in.
@@ -207,7 +212,11 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   const arrived = (mark: Element) => {
     sfx.correct(); burst(mark, 140)
     later(() => sfx.yip(), 500)
-    later(() => setArriving(false), 1600)
+    const legs = saveRef.current.legs
+    if (legs % REGION_LEGS !== 0) { later(() => setArriving(false), 1600); return }
+    // that was the last landmark of a region: it goes into the passport
+    later(() => { setStamp(region(legs / REGION_LEGS - 1)); sfx.pop(); if (stageRef.current) burst(stageRef.current, 200) }, 1500)
+    later(() => { setStamp(null); setArriving(false) }, 4400)
   }
 
   const tileState = (o: string): TileState => (solved && o === expected ? 'correct' : locked ? 'locked' : 'idle')
@@ -249,7 +258,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
 
         {screen === 'map' && (
           <>
-            <TripMap key={arriving ? `walk${save.legs}` : 'home'} at={arriving ? ((save.legs - 1) % TOTAL_LEGS) + 1 : save.legs % TOTAL_LEGS}
+            <TripMap key={arriving ? `walk${save.legs}` : 'home'} at={save.legs}
               arriving={arriving} onArrived={arrived} />
             <div className="today">
               {Array.from({ length: cfg.dailyGoal }, (_, i) => (
@@ -260,6 +269,18 @@ export function Stage({ cfg }: { cfg: Cfg }) {
               ))}
             </div>
             <div className="home-bear"><Mascot state={goalMet ? 'sleep' : arriving ? 'celebrate' : 'idle'} onTap={tapBear} /></div>
+            {!arriving && (
+              <motion.button className="pass-btn" whileTap={{ scale: 0.88 }} onPointerDown={() => { sfx.pop(); setPassport(true) }} aria-label="passport">
+                <img src={moji('1F9F3')} alt="" />
+              </motion.button>
+            )}
+            {stamp && (
+              <motion.div className="stamp-pop" initial={{ scale: 3.2, opacity: 0, rotate: -25 }} animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 320, damping: 17 }}>
+                <Stamp of={stamp} />
+              </motion.div>
+            )}
+            {passport && <Passport legs={save.legs} onClose={() => { sfx.pop(); setPassport(false) }} />}
             {!arriving && (
               <motion.button
                 className="play" data-small={goalMet} onPointerDown={start}

@@ -2,8 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { animate, motion } from 'motion/react'
 import { Ambient } from './Ambient.tsx'
-import { DECOR, LEGS, STEPS, TOTAL_LEGS, WORLD_W, kindAtX, roadColor, stepAtX, stepXY, worldBackground } from './journey.ts'
-import type { Kind } from './journey.ts'
+import { REGION_LEGS, STEPS, decorOfLeg, region, regionAtX, regionOfLeg, stepAtX, stepXY } from './journey.ts'
 import { sfx } from './sfx.ts'
 import { moji } from './theme.ts'
 
@@ -13,12 +12,11 @@ const STROLL_SPEED = 5
 /** Where on the screen the walker is kept while the map follows her, in cqw from the left. */
 const FOLLOW_X = 40
 const walker = `${import.meta.env.BASE_URL}dog/full.webp`
-const BG = worldBackground()
-const ROAD = Array.from({ length: TOTAL_LEGS * STEPS + 1 }, (_, i) => stepXY(i))
-const ROAD_D = ROAD.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ')
+/** How far past the region she is in the map can be scrolled, in cqw: a glimpse of what comes next. */
+const PEEK = 70
 
 interface Props {
-  /** Landmarks reached so far on this trip. */
+  /** Landmarks reached so far. */
   at: number
   /** She has just finished a path: walk her from the previous landmark to this one. */
   arriving: boolean
@@ -32,8 +30,8 @@ export function TripMap({ at, arriving, onArrived }: Props) {
   const [reached, setReached] = useState(arriving ? at - 1 : at)
   /** She faces the way she walks; the road leads right. */
   const [left, setLeft] = useState(false)
-  /** Which region fills the screen, for the sun or moon overhead. */
-  const [sky, setSky] = useState<Kind>('meadow')
+  /** The region in the middle of the screen: only it and its neighbours are drawn. */
+  const [mid, setMid] = useState(regionOfLeg(arriving ? at - 1 : at))
   const here = useRef((arriving ? at - 1 : at) * STEPS)
   const stroll = useRef<{ stop: () => void } | null>(null)
 
@@ -66,7 +64,7 @@ export function TripMap({ at, arriving, onArrived }: Props) {
 
   const lookUp = () => {
     const el = scroller.current
-    if (el) setSky(kindAtX(((el.scrollLeft + el.clientWidth / 2) / el.clientWidth) * 100))
+    if (el) setMid(regionAtX(((el.scrollLeft + el.clientWidth / 2) / el.clientWidth) * 100))
   }
   useEffect(lookUp, [])
   useEffect(() => () => stroll.current?.stop(), [])
@@ -88,27 +86,48 @@ export function TripMap({ at, arriving, onArrived }: Props) {
     })
   }
 
+  /** The road goes on for ever; the map shows it as far as the start of the region after hers. */
+  const last = regionOfLeg(at) + 1
+  const worldW = region(last).from + PEEK
+  const shown = [mid - 1, mid, mid + 1].filter((r) => r >= 0 && r <= last).map(region)
+  const sky = region(Math.min(mid, last))
+  const night = sky.kind === 'space' || sky.variant === 'night'
+  const x0 = shown[0].from, x1 = Math.min(shown[shown.length - 1].to, worldW)
+  const legs = shown.flatMap((r) => Array.from({ length: REGION_LEGS }, (_, i) => r.index * REGION_LEGS + i))
+  const steps = Array.from({ length: legs.length * STEPS + 8 }, (_, i) => legs[0] * STEPS + i)
+
   return (
     <div ref={scroller} className="map" onScroll={lookUp} onClick={tap}>
-      <div className="sky"><img key={sky === 'space' ? 'moon' : 'sun'} data-kind={sky} src={moji(sky === 'space' ? '1F319' : '1F31E')} alt="" draggable={false} /></div>
-      <div className="world" style={{ width: `${WORLD_W}cqw`, background: BG }}>
-        <Ambient />
-        <svg className="road" viewBox={`0 0 ${WORLD_W} 75`} style={{ width: `${WORLD_W}cqw` }}>
-          <path d={ROAD_D} className="track" />
-          {ROAD.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r={i % STEPS === 0 ? 1.7 : 0.9}
-              fill={i <= reached * STEPS ? 'var(--correct)' : roadColor(Math.floor(i / STEPS))} />
-          ))}
-        </svg>
-        {DECOR.map((d, i) => (
-          <img key={i} className="decor" src={moji(d.pic)} alt="" draggable={false}
-            style={{ left: `${d.x}cqw`, top: `${d.y}cqw`, width: `${d.size}cqw` }} />
+      <div className="sky"><img key={night ? 'moon' : 'sun'} data-kind={night ? 'space' : sky.kind} data-variant={sky.variant}
+        src={moji(night ? '1F319' : '1F31E')} alt="" draggable={false} /></div>
+      <div className="world" style={{ width: `${worldW}cqw` }}>
+        {shown.map((r) => (
+          <div key={r.index} className={`amb amb-${r.kind}`} style={{
+            left: `${r.from}cqw`, width: `${Math.min(r.to, worldW) - r.from}cqw`,
+            // the colour of the place before runs a little way in, so one place fades into the next
+            background: r.index ? `linear-gradient(to right, ${region(r.index - 1).bg}, ${r.bg} 12cqw)` : r.bg,
+          }}>
+            <Ambient region={r} />
+          </div>
         ))}
-        {LEGS.map((l, leg) => {
+        <svg className="road" viewBox={`${x0} 0 ${x1 - x0} 75`} style={{ left: `${x0}cqw`, width: `${x1 - x0}cqw` }}>
+          <path d={steps.map((s, i) => `${i ? 'L' : 'M'}${stepXY(s).join(' ')}`).join(' ')} className="track" />
+          {steps.map((s) => {
+            const [x, y] = stepXY(s)
+            return <circle key={s} cx={x} cy={y} r={s % STEPS === 0 ? 1.7 : 0.9}
+              fill={s <= reached * STEPS ? 'var(--correct)' : region(regionOfLeg(Math.floor(s / STEPS))).road} />
+          })}
+        </svg>
+        {legs.flatMap((leg) => decorOfLeg(leg).map((d, j) => (
+          <img key={`${leg}.${j}`} className="decor" src={moji(d.pic)} alt="" draggable={false}
+            style={{ left: `${d.x}cqw`, top: `${d.y}cqw`, width: `${d.size}cqw` }} />
+        )))}
+        {legs.map((leg) => {
           const [x, y] = stepXY((leg + 1) * STEPS)
           const here = leg < reached
           return (
-            <motion.img key={leg} className="mark" data-leg={leg} data-reached={here} data-next={leg === reached} src={moji(l.pic)} alt="" draggable={false}
+            <motion.img key={leg} className="mark" data-leg={leg} data-reached={here} data-next={leg === reached}
+              data-emblem={leg % REGION_LEGS === REGION_LEGS - 1} src={moji(region(regionOfLeg(leg)).marks[leg % REGION_LEGS])} alt="" draggable={false}
               style={{ left: `${x}cqw`, top: `${y}cqw` }}
               animate={here && leg === at - 1 && arriving ? { scale: [1, 1.6, 1] } : { scale: 1 }}
               transition={{ type: 'spring', stiffness: 220, damping: 9 }} />

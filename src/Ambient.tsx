@@ -1,40 +1,47 @@
 import type { CSSProperties } from 'react'
-import { SPANS } from './journey.ts'
-import type { Kind } from './journey.ts'
+import type { Kind, Region } from './journey.ts'
 import { moji } from './theme.ts'
 
-/** Moving scenery laid over each region of the map: water, snow, falling leaves, stars. */
+/** Moving scenery laid over a region of the map: water, snow, falling leaves, stars. */
 const rand = (n: number) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v) }
 
-/** How many drifting bits a region gets, and what they look like. */
-const BITS: Partial<Record<Kind, { n: number; cls: string; pic?: string }>> = {
-  snow: { n: 44, cls: 'flake' },
-  space: { n: 46, cls: 'twinkle' },
-  forest: { n: 12, cls: 'leaf', pic: '1F343' },
-  meadow: { n: 6, cls: 'flutter', pic: '1F98B' },
-  savannah: { n: 5, cls: 'cloud', pic: '2601' },
-  farm: { n: 5, cls: 'cloud', pic: '2601' },
-  town: { n: 6, cls: 'cloud', pic: '2601' },
+interface Bits { n: number; cls: string; pic?: string }
+/** How many drifting bits a kind of place gets, and what they look like. */
+const BITS: Partial<Record<Kind, Bits>> = {
+  snow: { n: 30, cls: 'flake' },
+  space: { n: 32, cls: 'twinkle' },
+  fairytale: { n: 18, cls: 'twinkle' },
+  forest: { n: 9, cls: 'leaf', pic: '1F343' },
+  jungle: { n: 9, cls: 'leaf', pic: '1F343' },
+  orchard: { n: 6, cls: 'leaf', pic: '1F343' },
+  meadow: { n: 5, cls: 'flutter', pic: '1F98B' },
+  savannah: { n: 4, cls: 'cloud', pic: '2601' },
+  farm: { n: 4, cls: 'cloud', pic: '2601' },
+  town: { n: 4, cls: 'cloud', pic: '2601' },
+  sky: { n: 7, cls: 'cloud', pic: '2601' },
+  sweets: { n: 6, cls: 'rise', pic: '1F388' },
+  playroom: { n: 6, cls: 'rise', pic: '1F388' },
+  music: { n: 6, cls: 'rise', pic: '2764' },
+}
+const STARS: Bits = { n: 24, cls: 'twinkle' }
+
+function bits(b: Bits, seed: number) {
+  return Array.from({ length: b.n }, (_, i) => {
+    const a = rand(seed + i + 1), y = rand(seed + i + 51), c = rand(seed + i + 97)
+    const style = { left: `${a * 100}%`, top: `${y * 100}%`, '--d': `${-c * 14}s`, '--t': `${7 + c * 8}s`, '--s': 0.6 + y * 0.9 } as CSSProperties
+    return b.pic
+      ? <img key={`${b.cls}${i}`} className={b.cls} src={moji(b.pic)} alt="" draggable={false} style={style} />
+      : <i key={`${b.cls}${i}`} className={b.cls} style={style} />
+  })
 }
 
-export function Ambient() {
+export function Ambient({ region }: { region: Region }) {
+  const own = BITS[region.kind]
   return (
     <>
-      {SPANS.map((s, r) => {
-        const bits = BITS[s.kind]
-        return (
-          <div key={r} className={`amb amb-${s.kind}`} style={{ left: `${s.from}cqw`, width: `${s.to - s.from}cqw` }}>
-            {s.kind === 'sea' && <><div className="waves w1" /><div className="waves w2" /></>}
-            {bits && Array.from({ length: bits.n }, (_, i) => {
-              const a = rand(r * 100 + i + 1), b = rand(r * 100 + i + 51), c = rand(r * 100 + i + 97)
-              const style = { left: `${a * 100}%`, top: `${b * 100}%`, '--d': `${-c * 14}s`, '--t': `${7 + c * 8}s`, '--s': 0.6 + b * 0.9 } as CSSProperties
-              return bits.pic
-                ? <img key={i} className={bits.cls} src={moji(bits.pic)} alt="" draggable={false} style={style} />
-                : <i key={i} className={bits.cls} style={style} />
-            })}
-          </div>
-        )
-      })}
+      {region.kind === 'sea' && <><div className="waves w1" /><div className="waves w2" /></>}
+      {own && bits(own, region.index * 200)}
+      {region.variant === 'night' && own?.cls !== 'twinkle' && bits(STARS, region.index * 200 + 100)}
     </>
   )
 }
