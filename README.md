@@ -40,5 +40,5 @@ Emoji graphics: [OpenMoji](https://openmoji.org), CC BY-SA 4.0
 `android/` is a small shell app: a fullscreen, landscape window onto the web game, for tablets whose
 browser can't install it as an app (Amazon Fire). The game is not inside the APK, so game updates need
 no new APK. The `Android app` workflow builds it when `android/` changes and attaches `igrica.apk` to a
-GitHub release. It signs with the repository secrets `IGRICA_KEYSTORE_BASE64` and
-`IGRICA_KEYSTORE_PASSWORD`; without them it uses a throwaway key that can't update an installed copy.
+GitHub release. The signing key is committed (`android/app/igrica.keystore`) so that every build can
+update the one before it.
