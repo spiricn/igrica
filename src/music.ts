@@ -13,6 +13,11 @@ let timer = 0
 let nextBar = 0
 let bar = 0
 let at = 3
+/** 'battle' is the boss-fight tune: the same key, but quick and bouncy. */
+let mode: 'calm' | 'battle' = 'calm'
+const BATTLE_BEAT = 0.3
+/** Bass notes for the battle tune, a bar each: C, C, F, G. */
+const BASS = [[65.41, 98.0], [65.41, 98.0], [87.31, 130.81], [98.0, 146.83]]
 
 function note(f: number, t: number, attack: number, dur: number, vol: number, type: OscillatorType) {
   const c = audio(), o = c.createOscillator(), g = c.createGain()
@@ -22,6 +27,21 @@ function note(f: number, t: number, attack: number, dur: number, vol: number, ty
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g).connect(out!)
   o.start(t); o.stop(t + dur + 0.05)
+}
+
+/** An oom-pah bass with a skipping tune on top: eight quick beats to the bar. */
+function playBattleBar(t: number) {
+  const [root, fifth] = BASS[bar % BASS.length]
+  for (let b = 0; b < 8; b++) {
+    const when = t + b * BATTLE_BEAT
+    note(b % 2 ? fifth * 2 : root * 2, when, 0.01, BATTLE_BEAT * 0.8, b % 2 ? 0.07 : 0.12, 'triangle')
+    if (b % 4 === 3 && Math.random() < 0.5) continue
+    // mostly steps, now and then a hop, and it comes home to C at the end of every fourth bar
+    const home = bar % 4 === 3 && b === 7
+    at = home ? 5 : Math.max(0, Math.min(SCALE.length - 1, at + [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]))
+    note(SCALE[at], when, 0.01, BATTLE_BEAT * 1.1, 0.1, 'square')
+  }
+  bar++
 }
 
 function playBar(t: number) {
@@ -40,7 +60,9 @@ function tick() {
   const c = audio()
   // keep a little ahead of the clock; after a long pause, pick up from now rather than catching up
   if (nextBar < c.currentTime) nextBar = c.currentTime + 0.2
-  while (nextBar < c.currentTime + 1.5) { playBar(nextBar); nextBar += BEAT * BAR }
+  while (nextBar < c.currentTime + 1.5) {
+    if (mode === 'battle') { playBattleBar(nextBar); nextBar += BATTLE_BEAT * 8 } else { playBar(nextBar); nextBar += BEAT * BAR }
+  }
 }
 
 export const music = {
@@ -57,4 +79,6 @@ export const music = {
     timer = window.setInterval(tick, 400)
   },
   stop() { clearInterval(timer); timer = 0 },
+  /** Switch tune; it changes over at the next bar. */
+  mode(m: 'calm' | 'battle') { mode = m },
 }

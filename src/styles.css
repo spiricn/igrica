@@ -174,7 +174,7 @@ div.goal > img:first-child { width: 100%; display: block; }
 
 /* ── boss fight prototype (?boss) ── */
 .bossfight { grid-row: 1 / -1; position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2cqw; padding: 2cqw 5cqw 2cqw 3cqw; min-height: 0; }
-.bf-left { display: grid; grid-template-rows: 37cqw 1fr; height: 100%; min-height: 0; min-width: 0; }
+.bf-left { display: grid; grid-template-rows: 37cqw auto 1fr; height: 100%; min-height: 0; min-width: 0; }
 .bf-left .wpic { width: 13cqw; }
 .bf-left .equation { font-size: 10cqw; white-space: nowrap; }
 .arena { position: relative; border-radius: 4cqw; background: linear-gradient(to bottom, transparent 62%, var(--bg2) 62%); }
@@ -210,3 +210,9 @@ div.goal > img:first-child { width: 100%; display: block; }
 .bf-bosses { display: flex; gap: 1.5cqw; margin-bottom: 1cqw; }
 .bf-bosses button { width: 10cqw; padding: .8cqw !important; }
 .bf-bosses img { width: 100%; display: block; }
+.bf-clock { height: 2.2cqw; margin: 1.2cqw 1cqw 0; border-radius: 2cqw; background: rgb(0 0 0 / .1); overflow: hidden; transition: opacity .2s; }
+.bf-clock[data-run=false] { opacity: .35; }
+.bf-clock i { display: block; height: 100%; border-radius: 2cqw; background: var(--correct); transition: width .1s linear, background .3s; }
+.bf-clock[data-low=true] i { background: var(--primary); }
+.bf-clock[data-low=true][data-run=true] { animation: bf-hurry .35s ease-in-out infinite alternate; }
+@keyframes bf-hurry { to { scale: 1 1.35; } }

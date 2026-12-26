@@ -9,6 +9,7 @@ import type { TargetAndTransition } from 'motion/react'
 import { DrawPad } from './DrawPad.tsx'
 import { judge as judgeInk } from './recognizer/index.ts'
 import type { Pt } from './recognizer/index.ts'
+import { music } from './music.ts'
 import { sfx } from './sfx.ts'
 import { LETTERS, NUMERALS, WORDS, moji } from './theme.ts'
 import type { Cfg } from './theme.ts'
@@ -24,8 +25,8 @@ const BOSSES: BossT[] = [
 type Often = 'off' | 'some' | 'lots'
 /** Chance that a reaction moment comes before a task. */
 const CHANCE: Record<Often, number> = { off: 0, some: 0.35, lots: 0.7 }
-interface Setup { boss: number; bossHp: number; lulaHp: number; often: Often; dodgeMs: number; dodgeCosts: boolean }
-const DEFAULTS: Setup = { boss: 0, bossHp: 5, lulaHp: 3, often: 'some', dodgeMs: 1500, dodgeCosts: true }
+interface Setup { boss: number; bossHp: number; lulaHp: number; often: Often; dodgeMs: number; dodgeCosts: boolean; /** Seconds to write each number or letter before the boss throws; 0 is no limit. */ answerS: number }
+const DEFAULTS: Setup = { boss: 0, bossHp: 5, lulaHp: 3, often: 'some', dodgeMs: 1500, dodgeCosts: true, answerS: 12 }
 /** A lost fight makes the next try a little kinder, down to this many boss hearts. */
 const MIN_BOSS_HP = 3
 const TICKLES = 5
@@ -103,6 +104,23 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
   useEffect(() => clearTimers, [])
+  // the fight has its own tune; the calm one comes back on the settings screen and on leaving
+  useEffect(() => { music.mode(phase === 'setup' ? 'calm' : 'battle') }, [phase])
+  useEffect(() => () => music.mode('calm'), [])
+  /** How much of the time to answer is left, 1 to 0. The clock only runs while she can write. */
+  const [left, setLeft] = useState(1)
+  const leftRef = useRef(1)
+  const timeUp = useRef<() => void>(() => {})
+  useEffect(() => {
+    if (phase !== 'task' || !setup.answerS) return
+    const t = window.setInterval(() => {
+      leftRef.current -= 0.1 / setup.answerS
+      setLeft(leftRef.current)
+      if (leftRef.current <= 0) timeUp.current()
+    }, 100)
+    return () => clearInterval(t)
+  }, [phase, setup.answerS])
+  const wind = () => { leftRef.current = 1; setLeft(1) }
 
   const who = BOSSES[setup.boss]
   const setBossHp = (n: number) => { hp.current.boss = n; setBossHpState(n) }
@@ -115,7 +133,7 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
   // ── the turn order ──
   const nextTask = () => {
     setTask((prev) => makeTask(++seq.current, prev))
-    setPos(0); setSolved(false); setPadWiggle(0); setLula('idle'); setBoss('idle')
+    setPos(0); setSolved(false); setPadWiggle(0); setLula('idle'); setBoss('idle'); wind()
     setPhase('task')
   }
   /** Before a task, sometimes, a moment that is about quick fingers, not about the answer. */
@@ -166,13 +184,15 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
     if (!ok) {
       // a wrong answer: the boss gets a throw in, then she tries the same thing again
       setPhase('busy')
-      throwAt(650, () => { setShot(null); hitLula(() => setPhase('task')) })
+      throwAt(650, () => { setShot(null); hitLula(() => { wind(); setPhase('task') }) })
       return
     }
-    if (task.word && pos < letters.length - 1) { sfx.pop(); setPos(pos + 1); setPadWiggle(0); return }
+    if (task.word && pos < letters.length - 1) { sfx.pop(); setPos(pos + 1); setPadWiggle(0); wind(); return }
     setSolved(true); setPhase('busy'); setLula('attack')
     later(hitBoss, 280)
   }
+  // too slow counts like a wrong answer: the boss gets a throw in and the clock starts again
+  useEffect(() => { timeUp.current = () => answer(false) })
   const ink = async (strokes: Pt[][], _el: HTMLElement, final: boolean) => {
     if (phaseRef.current !== 'task') return
     const { ok } = await judgeInk('model', strokes, task.word ? LETTERS : NUMERALS, expected, cfg.match)
@@ -234,7 +254,7 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
 
   const hearts = (n: number, max: number) => Array.from({ length: max }, (_, i) => <img key={i} src={moji('2764')} alt="" data-on={i < n} />)
   const pick = <K extends keyof Setup>(k: K, v: Setup[K]) => setSetup((s) => ({ ...s, [k]: v }))
-  const step = (k: 'bossHp' | 'lulaHp' | 'dodgeMs', by: number, lo: number, hi: number) =>
+  const step = (k: 'bossHp' | 'lulaHp' | 'dodgeMs' | 'answerS', by: number, lo: number, hi: number) =>
     setSetup((s) => ({ ...s, [k]: Math.max(lo, Math.min(hi, s[k] + by)) }))
 
   if (phase === 'setup') {
@@ -252,6 +272,7 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
           <label>Reaction moments <span className="bf-seg">
             {(['off', 'some', 'lots'] as Often[]).map((o) => <button key={o} data-on={setup.often === o} onClick={() => pick('often', o)}>{o}</button>)}
           </span></label>
+          <label>Time to answer <span><button onClick={() => step('answerS', -2, 0, 30)}>−</button><b>{setup.answerS ? `${setup.answerS} s` : 'no limit'}</b><button onClick={() => step('answerS', 2, 0, 30)}>+</button></span></label>
           <label>Time to dodge <span><button onClick={() => step('dodgeMs', -250, 750, 3000)}>−</button><b>{(setup.dodgeMs / 1000).toFixed(2)} s</b><button onClick={() => step('dodgeMs', 250, 750, 3000)}>+</button></span></label>
           <label>A missed dodge costs a heart <span className="bf-seg">
             <button data-on={setup.dodgeCosts} onClick={() => pick('dodgeCosts', true)}>yes</button>
@@ -294,6 +315,7 @@ export function BossLab({ cfg }: { cfg: Cfg }) {
                 transition={{ duration: BONE_MS / 1000, ease: 'linear' }} />
             )}
           </div>
+          {setup.answerS > 0 && !over && <div className="bf-clock" data-low={left < 0.3} data-run={phase === 'task'}><i style={{ width: `${Math.max(0, left) * 100}%` }} /></div>}
           <div className="scene" key={task.key}>
             {!over && task.word && (
               <>
