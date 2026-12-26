@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react'
+import confetti from 'canvas-confetti'
+import { motion } from 'motion/react'
+import { Mascot } from './Mascot.tsx'
+import type { MascotState } from './Mascot.tsx'
+import { Tile } from './Tile.tsx'
+import type { TileState } from './Tile.tsx'
+import { sfx, speak } from './sfx.ts'
+import { DrawPad } from './DrawPad.tsx'
+import { judge as judgeInk } from './recognizer/index.ts'
+import type { Pt } from './recognizer/index.ts'
+import { Gift } from './Gift.tsx'
+import { KEY, fresh, load, persist, weight } from './store.ts'
+import type { Save } from './store.ts'
+import { LETTERS, NUMERALS, NUM_WORDS, PALETTES, PICS, STICKERS, moji } from './theme.ts'
+import type { Cfg } from './theme.ts'
+
+type Mode = 'letter' | 'count' | 'add'
+type Screen = 'start' | 'play' | 'gift' | 'album'
+const MODES: Mode[] = ['letter', 'count', 'add']
+const STONES = 6
+interface RoundT {
+  key: number
+  mode: Mode
+  prompt: string
+  answer: string
+  pic: string
+  a: number
+  b: number
+}
+
+const rnd = (n: number) => Math.floor(Math.random() * n)
+const pick = <T,>(xs: T[]) => xs[rnd(xs.length)]
+const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1])
+function pickW<T>(xs: T[], w: (x: T) => number) {
+  const ws = xs.map(w)
+  let r = Math.random() * ws.reduce((p, q) => p + q, 0)
+  for (let i = 0; i < xs.length; i++) if ((r -= ws[i]) < 0) return xs[i]
+  return xs[xs.length - 1]
+}
+
+const COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
+const SUMS = [1, 2, 3, 4].flatMap((a) => Array.from({ length: 5 - a }, (_, i) => [a, i + 1] as const))
+const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : `${r.mode}:${r.answer}`)
+
+/** Questions she has missed are weighted up; the one just asked is never repeated back to back. */
+function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT): RoundT {
+  const base = { key, mode, pic: pick(PICS), a: 0, b: 0 }
+  const last = prev?.mode === mode ? statKey(prev) : ''
+  if (mode === 'letter') {
+    const target = pickW(LETTERS.filter((l) => `letter:${l}` !== last), (l) => weight(stats[`letter:${l}`]))
+    return { ...base, prompt: `Напиши ${target}`, answer: target }
+  }
+  if (mode === 'count') {
+    const n = pickW(COUNTS.filter((c) => `count:${c}` !== last), (c) => weight(stats[`count:${c}`]))
+    return { ...base, a: n, prompt: 'Колико их је?', answer: String(n) }
+  }
+  const [a, b] = pickW(SUMS.filter(([x, y]) => `add:${x}+${y}` !== last), ([x, y]) => weight(stats[`add:${x}+${y}`]))
+  return { ...base, a, b, prompt: `${NUM_WORDS[a]} плус ${NUM_WORDS[b]}. Колико их је сада?`, answer: String(a + b) }
+}
+
+function Objects({ n, pic, from = 0, delay = 0 }: { n: number; pic: string; from?: number; delay?: number }) {
+  return (
+    <div className="objects">
+      {Array.from({ length: n }, (_, i) => (
+        <motion.img
+          key={i} src={moji(pic)} alt="" draggable={false}
+          initial={{ scale: 0, x: from }} animate={{ scale: 1, x: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 16, delay: delay + i * 0.08 }}
+        />
+      ))}
+    </div>
+  )
+}
+
+export function Stage({ cfg }: { cfg: Cfg }) {
+  const palette = PALETTES.find((p) => p.id === cfg.palette) ?? PALETTES[0]
+  const [screen, setScreen] = useState<Screen>('start')
+  const [save, setSave] = useState<Save>(load)
+  const saveRef = useRef(save)
+  const commit = (s: Save) => { saveRef.current = s; setSave(s); persist(s) }
+  const [round, setRound] = useState<RoundT>(() => makeRound('letter', 0, {}))
+  /** Past the daily goal: paths still play, but end without a present. */
+  const [free, setFree] = useState(false)
+  const [gift, setGift] = useState('')
+  const [opened, setOpened] = useState(false)
+  const order = useRef<Mode[]>(MODES)
+  const missed = useRef(false)
+  const [done, setDone] = useState(0)
+  const [locked, setLocked] = useState(true)
+  const [solved, setSolved] = useState(false)
+  const [wiggles, setWiggles] = useState<Record<string, number>>({})
+  const [padWiggle, setPadWiggle] = useState(0)
+  const [mascot, setMascot] = useState<MascotState>('idle')
+  const streak = useRef(0)
+  const timers = useRef<number[]>([])
+  const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
+  const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
+  useEffect(() => clearTimers, [])
+  // A tablet left on overnight: coming back to it starts a new day.
+  useEffect(() => {
+    const roll = () => { const s = fresh(saveRef.current); if (s !== saveRef.current) commit(s) }
+    // Another tab of the game saved: adopt it rather than overwrite it with a stale copy.
+    const sync = (e: StorageEvent) => { if (e.key === KEY) { const s = load(); saveRef.current = s; setSave(s) } }
+    document.addEventListener('visibilitychange', roll)
+    window.addEventListener('storage', sync)
+    return () => { document.removeEventListener('visibilitychange', roll); window.removeEventListener('storage', sync) }
+  }, [])
+
+  const next = (n: number) => {
+    setRound((prev) => makeRound(order.current[n % order.current.length], Date.now(), saveRef.current.stats, n ? prev : undefined))
+    setSolved(false); setWiggles({}); setPadWiggle(0); setLocked(true); setMascot('idle')
+    streak.current = 0; missed.current = false
+  }
+
+  // Round start: prompt plays, input stays locked until it is (roughly) done.
+  useEffect(() => {
+    if (screen !== 'play') return
+    speak(round.prompt)
+    const w = round.mode === 'add' ? window.setTimeout(() => sfx.whoosh(), 650) : 0
+    const t = window.setTimeout(() => { setLocked(false); setMascot('listening') }, round.mode === 'add' ? 1500 : 1000)
+    return () => { clearTimeout(t); clearTimeout(w) }
+  }, [round, screen])
+
+  const burst = (el: Element, count: number) => {
+    const r = el.getBoundingClientRect()
+    void confetti({
+      particleCount: count, spread: 75, startVelocity: 38, scalar: 1.2,
+      origin: { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight },
+      colors: [...palette.tiles, palette.primary],
+    })
+  }
+
+  // No hints: a wrong answer wiggles and she tries again. Three in a row just replays the prompt.
+  const judge = (ok: boolean, el: HTMLElement) => {
+    if (!ok) {
+      missed.current = true
+      setMascot('wrong'); later(() => setMascot((m) => (m === 'wrong' ? 'listening' : m)), 700)
+      if (++streak.current % 3 === 0) speak(round.prompt)
+      return
+    }
+    sfx.correct(); burst(el, 45)
+    setSolved(true); setMascot('correct')
+    const n = done + 1
+    setDone(n)
+    const k = statKey(round), st = saveRef.current.stats[k] ?? { ok: 0, miss: 0 }
+    commit({ ...saveRef.current, stats: { ...saveRef.current.stats, [k]: missed.current ? { ...st, miss: st.miss + 1 } : { ...st, ok: st.ok + 1 } } })
+    later(() => {
+      if (n < STONES) return next(n)
+      if (free) { setScreen('start'); return }
+      // The sticker is saved now, so closing the app before opening the present doesn't lose it.
+      const s = fresh(saveRef.current)
+      const fresh1 = STICKERS.filter((x) => !s.stickers.includes(x))
+      const sticker = pick(fresh1.length ? fresh1 : STICKERS)
+      commit({ ...s, today: [...s.today, sticker], stickers: fresh1.length ? [...s.stickers, sticker] : s.stickers })
+      setGift(sticker); setOpened(false); setMascot('celebrate'); setScreen('gift')
+    }, 1500)
+  }
+
+  const candidates = round.mode === 'letter' ? LETTERS : NUMERALS
+
+  const key = (opt: string, el: HTMLElement) => {
+    if (locked || solved) return
+    sfx.tap()
+    if (opt !== round.answer) setWiggles((w) => ({ ...w, [opt]: (w[opt] ?? 0) + 1 }))
+    judge(opt === round.answer, el)
+  }
+
+  const ink = async (strokes: Pt[][], el: HTMLElement) => {
+    if (locked || solved) return
+    const { ok } = await judgeInk('model', strokes, candidates, round.answer, cfg.match)
+    if (!ok) setPadWiggle((w) => w + 1)
+    judge(ok, el)
+  }
+
+  const goalMet = save.today.length >= cfg.dailyGoal
+  const start = () => {
+    clearTimers(); sfx.pop()
+    const s = fresh(saveRef.current)
+    if (s !== saveRef.current) commit(s)
+    setFree(s.today.length >= cfg.dailyGoal)
+    order.current = shuffle([...MODES, ...MODES])
+    setDone(0); setScreen('play'); next(0)
+  }
+
+  const stageRef = useRef<HTMLDivElement>(null)
+  const openGift = () => {
+    if (opened) return
+    setOpened(true); sfx.correct()
+    if (stageRef.current) burst(stageRef.current, 160)
+  }
+  /** After a present: straight into the next path, until the day's goal is met. */
+  const afterGift = () => { if (goalMet) { sfx.pop(); setScreen('start') } else start() }
+
+  const tileState = (o: string): TileState => (solved && o === round.answer ? 'correct' : locked ? 'locked' : 'idle')
+  const tileColor = (i: number) => (cfg.tileColors === 'rainbow' ? palette.tiles[i % palette.tiles.length] : palette.surface)
+
+  const scene = (
+    <div className="scene" key={round.key}>
+      {round.mode === 'letter' && (
+        <motion.button className="bubble" whileTap={{ scale: 0.9 }} onPointerDown={() => speak(round.prompt)}
+          initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
+          <img src={moji('1F50A')} alt="" />
+        </motion.button>
+      )}
+      {round.mode === 'count' && <Objects n={round.a} pic={round.pic} />}
+      {round.mode === 'add' && (
+        <>
+          <div className="groups">
+            <Objects n={round.a} pic={round.pic} />
+            <Objects n={round.b} pic={round.pic} from={500} delay={0.6} />
+          </div>
+          <motion.div className="equation" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
+            {round.a} + {round.b} = <span className="q">{solved ? round.answer : '?'}</span>
+          </motion.div>
+        </>
+      )}
+    </div>
+  )
+  const bear = <div className="mascot-wrap"><Mascot state={mascot} onTap={() => speak(round.prompt)} /></div>
+
+  return (
+      <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
+        <div className="blob b1" /><div className="blob b2" />
+        <div className="gate" title="parent gate: 3s long-press"><img src={moji('1F512')} alt="" /></div>
+
+        {screen === 'start' && (
+          <div className="center">
+            <div className="today">
+              {Array.from({ length: cfg.dailyGoal }, (_, i) => (
+                save.today[i]
+                  ? <motion.img key={i} src={moji(save.today[i])} alt="" initial={{ scale: 0 }} animate={{ scale: 1 }}
+                      transition={{ type: 'spring', stiffness: 260, damping: 14, delay: i * 0.1 }} />
+                  : <Gift key={i} />
+              ))}
+            </div>
+            <Mascot state={goalMet ? 'sleep' : 'idle'} />
+            <motion.button
+              className="play" data-small={goalMet} onPointerDown={start}
+              initial={{ scale: 0 }} animate={{ scale: [1, 1.07, 1] }} whileTap={{ scale: 0.88 }}
+              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+            >
+              <svg viewBox="0 0 100 100"><path d="M38 26 L76 50 L38 74 Z" fill="#fff" stroke="#fff" strokeWidth="10" strokeLinejoin="round" /></svg>
+            </motion.button>
+            <motion.button className="album-btn" whileTap={{ scale: 0.88 }} onPointerDown={() => { sfx.pop(); setScreen('album') }} aria-label="album">
+              <img src={moji('2B50')} alt="" />
+            </motion.button>
+          </div>
+        )}
+
+        {screen === 'play' && (
+          <>
+            <div className="stones">
+              {Array.from({ length: STONES }, (_, i) => (
+                <motion.div
+                  key={i} className="stone" data-done={i < done} data-now={i === done}
+                  animate={{ scale: i < done ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.4 }}
+                />
+              ))}
+              {free ? <img className="goal" src={moji('2B50')} alt="" /> : <Gift className="goal" />}
+            </div>
+            {cfg.input === 'draw' ? (
+              <div className="body draw">
+                <div className="side">{scene}{bear}</div>
+                <DrawPad key={round.key} locked={locked} solvedGlyph={solved ? round.answer : undefined} wiggle={padWiggle}
+                  auto={cfg.submit === 'auto'} pauseMs={cfg.pauseMs} onSubmit={ink} onInk={() => sfx.tap()} />
+              </div>
+            ) : (
+              <div className="body keys">
+                <div className="mid">{bear}{scene}</div>
+                <div className={`keyboard ${round.mode === 'letter' ? 'letters' : 'numbers'}`} key={round.key}>
+                  {candidates.map((o, i) => (
+                    <Tile key={o} glyph={o} color={tileColor(i)} state={tileState(o)} wiggle={wiggles[o] ?? 0}
+                      delay={0.1 + i * 0.015} onTap={(el) => key(o, el)} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
+        {screen === 'gift' && (
+          <div className="center">
+            <Mascot state="celebrate" />
+            {opened ? (
+              <motion.img className="big-goal" src={moji(gift)} alt="" onPointerDown={afterGift}
+                initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 180, damping: 9 }} />
+            ) : (
+              <motion.div className="big-goal" initial={{ scale: 0 }} animate={{ scale: 1, rotate: [0, -5, 5, -3, 3, 0] }}
+                transition={{ scale: { type: 'spring', stiffness: 180, damping: 10 }, rotate: { duration: 1.2, repeat: Infinity, repeatDelay: 0.8 } }}>
+                <Gift onTap={openGift} />
+              </motion.div>
+            )}
+          </div>
+        )}
+
+        {screen === 'album' && (
+          <div className="album">
+            <motion.button className="pbtn back" whileTap={{ scale: 0.85 }} onPointerDown={() => { sfx.pop(); setScreen('start') }} aria-label="back">
+              <svg viewBox="0 0 100 100"><path d="M58 26 L34 50 L58 74" /></svg>
+            </motion.button>
+            <div className="stickers">
+              {STICKERS.map((c, i) => (
+                <motion.img key={c} src={moji(c)} alt="" draggable={false} data-owned={save.stickers.includes(c)}
+                  initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: i * 0.03 }} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+  )
+}

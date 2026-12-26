@@ -1,0 +1,27 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #14161b; color: #d7dae2; font: 14px/1.4 system-ui, sans-serif; }
+.lab { max-width: 1060px; margin: 0 auto; padding: 16px 20px 40px; }
+h1 { font-size: 16px; color: #fff; } h1 small { font-weight: 400; color: #7d8292; margin-left: 10px; font-size: 13px; }
+button { font: inherit; color: #c5c9d6; background: #262a34; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+button:hover { background: #323744; }
+.picker { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+.picker button { width: 38px; padding: 6px 0; font: 800 18px 'Nunito Variable', sans-serif; }
+.picker button.wide { width: auto; padding: 6px 14px; font: inherit; }
+.picker button[data-on=true], .go { background: #7aa2ff; color: #0d1220; }
+.row { display: grid; grid-template-columns: auto 1fr; gap: 28px; align-items: start; }
+.pad { position: relative; width: min(520px, 90vw); aspect-ratio: 1; background: #fff; border-radius: 28px; overflow: hidden; }
+.pad svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.pad polyline { fill: none; stroke: #2b2140; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.pad circle { fill: #2b2140; }
+.ghost { position: absolute; top: 10px; left: 18px; font: 800 44px 'Nunito Variable', sans-serif; color: #7aa2ff; }
+.btns { display: flex; gap: 8px; margin-top: 12px; } .btns .go { flex: 1; font-weight: 700; }
+.side { display: grid; gap: 14px; }
+.seen { display: flex; align-items: center; gap: 12px; color: #7d8292; }
+.seen canvas { width: 112px; height: 112px; image-rendering: pixelated; border-radius: 8px; }
+.verdict { background: #1c1f26; border-radius: 12px; padding: 12px 14px; } .verdict b { color: #fff; } .ms { color: #7d8292; font-size: 12px; }
+.tops { display: flex; gap: 14px; margin: 8px 0; font: 800 26px 'Nunito Variable', sans-serif; color: #8b90a0; }
+.tops i { font: 12px system-ui; } .tops [data-hit=true] { color: #4ade9a; }
+.levels { display: flex; gap: 12px; font-size: 13px; color: #8b90a0; } [data-ok=true] { color: #4ade9a; } [data-ok=false] { color: #ff8a8a; }
+table { border-collapse: collapse; } th, td { padding: 5px 14px 5px 0; text-align: left; } th { color: #7d8292; font-weight: 400; }
+.misses { color: #8b90a0; margin: 0; }
+@media (max-width: 860px) { .row { grid-template-columns: 1fr; } }
