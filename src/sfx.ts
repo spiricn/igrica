@@ -56,22 +56,23 @@ export const sfx = {
     if (!enabled) return
     for (let i = 0; i < 22; i++) tone(i % 2 ? 420 : 330, 180, i * 0.075, 0.035, 'triangle', 0.16)
   },
-  /** A cartoon shriek: jumps up, wobbles, trails off as she runs away. */
+  /** A cartoon yelp, kept soft on the ears: swoops up and trails off as she runs away. */
   scream() {
     if (!enabled) return
-    const c = ac(), t = c.currentTime + 0.65, dur = 1.25
+    const c = ac(), t = c.currentTime + 0.65, dur = 0.7
     const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), depth = c.createGain()
-    o.type = 'sawtooth'
-    o.frequency.setValueAtTime(520, t)
-    o.frequency.exponentialRampToValueAtTime(1500, t + 0.12)
-    o.frequency.setValueAtTime(1500, t + 0.8)
-    o.frequency.exponentialRampToValueAtTime(700, t + dur)
-    lfo.frequency.value = 13; depth.gain.value = 90
+    // triangle, not sawtooth, and a peak under 1 kHz: the harsh part of the old shriek was its buzz around 1.5–3 kHz
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(440, t)
+    o.frequency.exponentialRampToValueAtTime(920, t + 0.15)
+    o.frequency.setValueAtTime(920, t + 0.35)
+    o.frequency.exponentialRampToValueAtTime(480, t + dur)
+    lfo.frequency.value = 6; depth.gain.value = 12
     lfo.connect(depth).connect(o.frequency)
-    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1700; f.Q.value = 0.8
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2200; f.Q.value = 0.5
     g.gain.setValueAtTime(0.0001, t)
-    g.gain.exponentialRampToValueAtTime(0.16, t + 0.05)
-    g.gain.setValueAtTime(0.16, t + 0.8)
+    g.gain.exponentialRampToValueAtTime(0.11, t + 0.1)
+    g.gain.setValueAtTime(0.11, t + 0.35)
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     o.connect(f).connect(g).connect(c.destination)
     o.start(t); lfo.start(t); o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02)
