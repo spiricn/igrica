@@ -4,7 +4,7 @@ import numpy as np, torch, torch.nn as nn, torch.nn.functional as F
 from common import CLASSES
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "..", "public", "recognizer")
+OUT = os.path.join(HERE, "..", "..", "public", "glyph-model")
 EPOCHS = int(os.environ.get("EPOCHS", 12))
 torch.manual_seed(0)
 torch.set_num_threads(6)

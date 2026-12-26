@@ -9,8 +9,8 @@ export interface Verdict { ok: boolean; rank: number; top: { glyph: string; scor
 
 let model: Promise<Model> | undefined
 export const loadModel = () => (model ??= Promise.all([
-  fetch(`${import.meta.env.BASE_URL}recognizer/model.json`).then((r) => r.json()),
-  fetch(`${import.meta.env.BASE_URL}recognizer/weights.bin`).then((r) => r.arrayBuffer()),
+  fetch(`${import.meta.env.BASE_URL}glyph-model/model.json`).then((r) => r.json()),
+  fetch(`${import.meta.env.BASE_URL}glyph-model/weights.bin`).then((r) => r.arrayBuffer()),
 ]).then(([j, b]) => makeModel(j, b)))
 
 const RANK = { strict: 1, normal: 2, lenient: 3 }

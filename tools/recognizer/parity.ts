@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { forward, makeModel } from '../../src/recognizer/model.ts'
 
-const dir = new URL('../../public/recognizer/', import.meta.url)
+const dir = new URL('../../public/glyph-model/', import.meta.url)
 const json = JSON.parse(readFileSync(new URL('model.json', dir), 'utf8'))
 const buf = readFileSync(new URL('weights.bin', dir))
 const m = makeModel(json, buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
