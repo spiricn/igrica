@@ -7,7 +7,7 @@ export interface Save {
   today: string[]
   /** Every sticker ever earned (the album). */
   stickers: string[]
-  /** Per-question results, keyed like `letter:Ж`, `count:7`, `add:2+3`. */
+  /** Per-question results, keyed like `word:РИБА`, `add:2+3`, `sub:7-4`. */
   stats: Record<string, Stat>
 }
 

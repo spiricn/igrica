@@ -13,12 +13,12 @@ import type { Pt } from './recognizer/index.ts'
 import { Gift } from './Gift.tsx'
 import { KEY, fresh, load, persist, weight } from './store.ts'
 import type { Save } from './store.ts'
-import { LETTERS, NUMERALS, PALETTES, PICS, STICKERS, WORDS, moji } from './theme.ts'
+import { LETTERS, NUMERALS, PALETTES, STICKERS, WORDS, moji } from './theme.ts'
 import type { Cfg } from './theme.ts'
 
-type Mode = 'word' | 'count' | 'add'
+type Mode = 'word' | 'add' | 'sub'
 type Screen = 'start' | 'play' | 'gift' | 'album'
-const MODES: Mode[] = ['word', 'count', 'add']
+const MODES: Mode[] = ['word', 'add', 'sub']
 const STONES = 6
 const FIRST_WORD_LEN = 4
 const WORDS_PER_EXTRA_LETTER = 4
@@ -42,14 +42,15 @@ function pickW<T>(xs: T[], w: (x: T) => number) {
   return xs[xs.length - 1]
 }
 
-const COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
 const MAX_SUM = 10
 const SUMS = Array.from({ length: MAX_SUM - 1 }, (_, i) => i + 1).flatMap((a) => Array.from({ length: MAX_SUM - a }, (_, i) => [a, i + 1] as const))
-const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : `${r.mode}:${r.answer}`)
+/** Take-aways from numbers up to ten; the answer can be zero. */
+const DIFFS = Array.from({ length: MAX_SUM }, (_, i) => i + 1).flatMap((a) => Array.from({ length: a }, (_, i) => [a, i + 1] as const))
+const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : r.mode === 'sub' ? `sub:${r.a}-${r.b}` : `word:${r.answer}`)
 
 /** Questions she has missed are weighted up; the one just asked is never repeated back to back. */
 function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT): RoundT {
-  const base = { key, mode, pic: pick(PICS), a: 0, b: 0 }
+  const base = { key, mode, pic: '', a: 0, b: 0 }
   const last = prev?.mode === mode ? statKey(prev) : ''
   if (mode === 'word') {
     // Short words first; each few words she has got right lets a longer length in.
@@ -59,26 +60,12 @@ function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT)
     const w = pickW(pool, (x) => weight(stats[`word:${x.word}`]))
     return { ...base, pic: w.pic, answer: w.word }
   }
-  if (mode === 'count') {
-    const n = pickW(COUNTS.filter((c) => `count:${c}` !== last), (c) => weight(stats[`count:${c}`]))
-    return { ...base, a: n, answer: String(n) }
+  if (mode === 'sub') {
+    const [a, b] = pickW(DIFFS.filter(([x, y]) => `sub:${x}-${y}` !== last), ([x, y]) => weight(stats[`sub:${x}-${y}`]))
+    return { ...base, a, b, answer: String(a - b) }
   }
   const [a, b] = pickW(SUMS.filter(([x, y]) => `add:${x}+${y}` !== last), ([x, y]) => weight(stats[`add:${x}+${y}`]))
   return { ...base, a, b, answer: String(a + b) }
-}
-
-function Objects({ n, pic }: { n: number; pic: string }) {
-  return (
-    <div className="objects">
-      {Array.from({ length: n }, (_, i) => (
-        <motion.img
-          key={i} src={moji(pic)} alt="" draggable={false}
-          initial={{ scale: 0 }} animate={{ scale: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 16, delay: i * 0.08 }}
-        />
-      ))}
-    </div>
-  )
 }
 
 export function Stage({ cfg }: { cfg: Cfg }) {
@@ -228,12 +215,11 @@ export function Stage({ cfg }: { cfg: Cfg }) {
           </div>
         </>
       )}
-      {round.mode === 'count' && <Objects n={round.a} pic={round.pic} />}
-      {round.mode === 'add' && (
-        // just the sum: nothing to count, she has to work it out
+      {round.mode !== 'word' && (
+        // just the sum or take-away: nothing to count, she has to work it out
         <motion.div className="equation" initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 16 }}>
-          {round.a} + {round.b} = <span className="q">{solved ? round.answer : '?'}</span>
+          {round.a} {round.mode === 'add' ? '+' : '−'} {round.b} = <span className="q">{solved ? round.answer : '?'}</span>
         </motion.div>
       )}
     </div>
@@ -243,7 +229,6 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   return (
       <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
         <div className="blob b1" /><div className="blob b2" />
-        <div className="gate" title="parent gate: 3s long-press"><img src={moji('1F512')} alt="" /></div>
 
         {screen === 'start' && (
           <div className="center">

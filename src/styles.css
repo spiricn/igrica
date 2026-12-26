@@ -14,8 +14,6 @@ button { font: inherit; color: inherit; }
 .blob { position: absolute; border-radius: 50%; background: var(--bg2); pointer-events: none; }
 .b1 { width: 55cqw; height: 55cqw; left: -18cqw; bottom: -30cqw; }
 .b2 { width: 34cqw; height: 34cqw; right: -10cqw; top: -14cqw; }
-.gate { position: absolute; top: 1.5cqw; right: 1.5cqw; width: 6cqw; opacity: .22; z-index: 2; }
-.gate img { width: 100%; display: block; }
 .center { grid-row: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6cqw; position: relative; }
 .center .mascot { width: 26cqw; }
 .play {
@@ -45,8 +43,6 @@ button { font: inherit; color: inherit; }
 .slot[data-now=true] { outline: .6cqw solid var(--primary); outline-offset: .2cqw; }
 .slot[data-on=true] { color: var(--correct); }
 .slot b { font-weight: inherit; display: block; }
-.objects { display: flex; flex-wrap: wrap; justify-content: center; gap: .5cqw; max-width: 42cqw; }
-.objects img { width: 11.5cqw; filter: drop-shadow(0 .5cqw .4cqw rgb(0 0 0 / .15)); }
 .equation { font-size: 9cqw; font-weight: var(--gw); line-height: 1; letter-spacing: .04em; }
 .equation .q { color: var(--primary); }
 
@@ -56,8 +52,6 @@ button { font: inherit; color: inherit; }
 .side { display: grid; grid-template-rows: 1fr auto; height: 100%; min-height: 0; justify-items: center; }
 .side .mascot-wrap { width: 17cqw; justify-self: start; }
 .draw .wpic { width: 19cqw; }
-.draw .objects { max-width: 40cqw; }
-.draw .objects img { width: 9.2cqw; }
 .draw .equation { font-size: 11cqw; white-space: nowrap; }
 .padcol { display: grid; justify-items: center; gap: 1.6cqw; }
 .pad { position: relative; width: 42cqw; height: 42cqw; border-radius: 5cqw; background: var(--surface); box-shadow: 0 1.1cqw 0 rgb(0 0 0 / .13), 0 2cqw 3cqw rgb(0 0 0 / .1); transition: opacity .25s; }

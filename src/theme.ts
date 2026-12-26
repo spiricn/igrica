@@ -101,6 +101,9 @@ export const WORDS: { pic: string; word: string }[] = [
   { pic: '1F427', word: 'ПИНГВИН' }, { pic: '1F422', word: 'КОРЊАЧА' }, { pic: '1F68C', word: 'АУТОБУС' }, { pic: '1F344', word: 'ПЕЧУРКА' },
   { pic: '1F366', word: 'СЛАДОЛЕД' }, { pic: '1F984', word: 'ЈЕДНОРОГ' }, { pic: '1F41E', word: 'БУБАМАРА' }, { pic: '1F349', word: 'ЛУБЕНИЦА' },
   { pic: '1F681', word: 'ХЕЛИКОПТЕР' },
+  { pic: '1F9F8', word: 'МЕДА' }, { pic: '1F43B', word: 'МЕДВЕД' }, { pic: '1F369', word: 'КРОФНА' }, { pic: '1F352', word: 'ТРЕШЊЕ' },
+  { pic: '1F36D', word: 'ЛИЗАЛИЦА' }, { pic: '1F48E', word: 'ДИЈАМАНТ' }, { pic: '1F340', word: 'ДЕТЕЛИНА' }, { pic: '1F419', word: 'ХОБОТНИЦА' },
+  { pic: '1F33B', word: 'СУНЦОКРЕТ' }, { pic: '1F4FA', word: 'ТЕЛЕВИЗОР' }, { pic: '1F995', word: 'ДИНОСАУРУС' },
 ]
 export const PICS = ['1F34E', '1F986', '2B50', '1F388', '1F41F', '1F431', '1F33C', '1F697', '1F98B']
 /** Everything a present can hold; the album shows all of them. */
