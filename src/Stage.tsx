@@ -166,9 +166,10 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     judge(opt === round.answer, el)
   }
 
-  const ink = async (strokes: Pt[][], el: HTMLElement) => {
+  const ink = async (strokes: Pt[][], el: HTMLElement, final: boolean) => {
     if (locked || solved) return
     const { ok } = await judgeInk('model', strokes, candidates, round.answer, cfg.match)
+    if (!ok && !final) return
     if (!ok) setPadWiggle((w) => w + 1)
     judge(ok, el)
   }

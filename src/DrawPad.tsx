@@ -11,9 +11,13 @@ interface Props {
   wiggle: number
   auto: boolean
   pauseMs: number
-  onSubmit: (strokes: Pt[][], el: HTMLElement) => void
+  /** `final` is false for the early look after a short pause: accept if it is right, otherwise keep waiting. */
+  onSubmit: (strokes: Pt[][], el: HTMLElement, final: boolean) => void
   onInk?: () => void
 }
+
+/** Extra quiet time, after the first look, before ink that is still wrong is turned down. */
+const REJECT_AFTER_MS = 2500
 
 export function DrawPad({ locked, solvedGlyph, wiggle, auto, pauseMs, onSubmit, onInk }: Props) {
   const [scope, animate] = useAnimate<HTMLDivElement>()
@@ -23,9 +27,15 @@ export function DrawPad({ locked, solvedGlyph, wiggle, auto, pauseMs, onSubmit, 
   const timer = useRef(0)
   const commit = () => setStrokes(ref.current.map((s) => [...s]))
   const clear = () => { clearTimeout(timer.current); ref.current = []; commit() }
-  const submit = () => {
+  const submit = (final = true) => {
     clearTimeout(timer.current)
-    if (ref.current.length && scope.current) onSubmit(ref.current, scope.current)
+    if (ref.current.length && scope.current) onSubmit(ref.current, scope.current, final)
+  }
+  // A letter of several strokes may be only half drawn when she pauses: a right answer is taken
+  // straight away, a wrong one only after she has clearly stopped.
+  const settle = () => {
+    submit(false)
+    timer.current = window.setTimeout(submit, REJECT_AFTER_MS)
   }
 
   useEffect(() => {
@@ -34,6 +44,7 @@ export function DrawPad({ locked, solvedGlyph, wiggle, auto, pauseMs, onSubmit, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wiggle])
   useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => { if (solvedGlyph) clearTimeout(timer.current) }, [solvedGlyph])
 
   const at = (e: PointerEvent<SVGSVGElement>): Pt => {
     const r = e.currentTarget.getBoundingClientRect()
@@ -53,7 +64,7 @@ export function DrawPad({ locked, solvedGlyph, wiggle, auto, pauseMs, onSubmit, 
   const up = () => {
     if (!drawing.current) return
     drawing.current = false
-    if (auto) timer.current = window.setTimeout(submit, pauseMs)
+    if (auto) timer.current = window.setTimeout(settle, pauseMs)
   }
 
   return (
@@ -76,7 +87,7 @@ export function DrawPad({ locked, solvedGlyph, wiggle, auto, pauseMs, onSubmit, 
           <svg viewBox="0 0 100 100"><path d="M30 30 L70 70 M70 30 L30 70" /></svg>
         </motion.button>
         {!auto && (
-          <motion.button className="pbtn ok" whileTap={{ scale: 0.85 }} onPointerDown={submit} aria-label="done">
+          <motion.button className="pbtn ok" whileTap={{ scale: 0.85 }} onPointerDown={() => submit()} aria-label="done">
             <svg viewBox="0 0 100 100"><path d="M24 54 L43 72 L78 32" /></svg>
           </motion.button>
         )}
