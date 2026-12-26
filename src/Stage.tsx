@@ -25,7 +25,7 @@ type Screen = 'map' | 'play'
 const MODES: Mode[] = ['word', 'add', 'sub']
 const BEAR_TAPS = 3
 const BEAR_TAP_WINDOW_MS = 2000
-const FIRST_WORD_LEN = 4
+const FIRST_WORD_LEN = 3
 const WORDS_PER_EXTRA_LETTER = 4
 interface RoundT {
   key: number
@@ -49,6 +49,15 @@ const MAX_SUM = 10
 const SUMS = Array.from({ length: MAX_SUM - 1 }, (_, i) => i + 1).flatMap((a) => Array.from({ length: MAX_SUM - a }, (_, i) => [a, i + 1] as const))
 /** Take-aways from numbers up to ten; the answer can be zero. */
 const DIFFS = Array.from({ length: MAX_SUM }, (_, i) => i + 1).flatMap((a) => Array.from({ length: a }, (_, i) => [a, i + 1] as const))
+/** She starts with sums up to this; every few different sums she gets right lets a bigger total in. */
+const FIRST_SUM = 5
+const SUMS_PER_STEP = 3
+/** Taking away waits until she has got this many different additions right. */
+const SUB_AFTER = 8
+const known = (stats: Save['stats'], kind: string) => Object.entries(stats).filter(([k, v]) => k.startsWith(`${kind}:`) && v.ok > 0).length
+const maxFor = (stats: Save['stats'], kind: string) => Math.min(MAX_SUM, FIRST_SUM + Math.floor(known(stats, kind) / SUMS_PER_STEP))
+/** The kinds of round she is ready for. */
+const modesFor = (stats: Save['stats']): Mode[] => (known(stats, 'add') >= SUB_AFTER ? MODES : ['word', 'add'])
 const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : r.mode === 'sub' ? `sub:${r.a}-${r.b}` : `word:${r.answer}`)
 
 /** Questions she has missed are weighted up; the one just asked is never repeated back to back. */
@@ -64,10 +73,12 @@ function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT)
     return { ...base, pic: w.pic, answer: w.word }
   }
   if (mode === 'sub') {
-    const [a, b] = pickW(DIFFS.filter(([x, y]) => `sub:${x}-${y}` !== last), ([x, y]) => weight(stats[`sub:${x}-${y}`]))
+    const top = maxFor(stats, 'sub')
+    const [a, b] = pickW(DIFFS.filter(([x, y]) => x <= top && `sub:${x}-${y}` !== last), ([x, y]) => weight(stats[`sub:${x}-${y}`]))
     return { ...base, a, b, answer: String(a - b) }
   }
-  const [a, b] = pickW(SUMS.filter(([x, y]) => `add:${x}+${y}` !== last), ([x, y]) => weight(stats[`add:${x}+${y}`]))
+  const top = maxFor(stats, 'add')
+  const [a, b] = pickW(SUMS.filter(([x, y]) => x + y <= top && `add:${x}+${y}` !== last), ([x, y]) => weight(stats[`add:${x}+${y}`]))
   return { ...base, a, b, answer: String(a + b) }
 }
 
@@ -193,7 +204,8 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     const s = fresh(saveRef.current)
     if (s !== saveRef.current) commit(s)
     setFree(s.today.length >= cfg.dailyGoal)
-    order.current = shuffle([...MODES, ...MODES])
+    const modes = modesFor(s.stats)
+    order.current = shuffle(Array.from({ length: STEPS }, (_, i) => modes[i % modes.length]))
     setArriving(false); setStamp(null); setPassport(false); setDone(0); setScreen('play'); next(0)
   }
 
