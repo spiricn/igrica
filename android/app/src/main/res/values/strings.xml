@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Игрица</string>
+    <!-- Where the game lives. The shell only shows it, so new versions of the game need no new APK. -->
+    <string name="game_url">https://spiricn.github.io/igrica/</string>
+</resources>

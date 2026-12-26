@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release key comes from the environment (GitHub secrets). Without it the build is signed with the
+// debug key, which is fine for trying it out but differs per machine, so it can't update an installed copy.
+def keystore = System.getenv('IGRICA_KEYSTORE')
+
+android {
+    namespace 'rs.igrica.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'rs.igrica.app'
+        // Fire OS 5, the oldest Fire tablets still in use
+        minSdk 22
+        targetSdk 36
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
+        versionName "1.${project.findProperty('versionCode') ?: '0'}"
+    }
+
+    signingConfigs {
+        release {
+            if (keystore) {
+                storeFile file(keystore)
+                storePassword System.getenv('IGRICA_KEYSTORE_PASSWORD')
+                keyAlias 'igrica'
+                keyPassword System.getenv('IGRICA_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystore ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
