@@ -10,17 +10,17 @@ import { sfx } from './sfx.ts'
 import { DrawPad } from './DrawPad.tsx'
 import { judge as judgeInk } from './recognizer/index.ts'
 import type { Pt } from './recognizer/index.ts'
-import { Gift } from './Gift.tsx'
+import { TripMap } from './Map.tsx'
+import { STEPS, TOTAL_LEGS, nextMark } from './journey.ts'
 import { Dog } from './Dog.tsx'
 import { KEY, fresh, load, persist, weight } from './store.ts'
 import type { Save } from './store.ts'
-import { LETTERS, NUMERALS, PALETTES, STICKERS, WORDS, moji } from './theme.ts'
+import { LETTERS, NUMERALS, PALETTES, WORDS, moji } from './theme.ts'
 import type { Cfg } from './theme.ts'
 
 type Mode = 'word' | 'add' | 'sub'
-type Screen = 'start' | 'play' | 'gift' | 'album'
+type Screen = 'map' | 'play'
 const MODES: Mode[] = ['word', 'add', 'sub']
-const STONES = 6
 const BEAR_TAPS = 3
 const BEAR_TAP_WINDOW_MS = 2000
 const FIRST_WORD_LEN = 4
@@ -35,8 +35,6 @@ interface RoundT {
   b: number
 }
 
-const rnd = (n: number) => Math.floor(Math.random() * n)
-const pick = <T,>(xs: T[]) => xs[rnd(xs.length)]
 const shuffle = <T,>(xs: T[]) => xs.map((x) => [Math.random(), x] as const).sort((p, q) => p[0] - q[0]).map((p) => p[1])
 function pickW<T>(xs: T[], w: (x: T) => number) {
   const ws = xs.map(w)
@@ -73,15 +71,15 @@ function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT)
 
 export function Stage({ cfg }: { cfg: Cfg }) {
   const palette = PALETTES.find((p) => p.id === cfg.palette) ?? PALETTES[0]
-  const [screen, setScreen] = useState<Screen>('start')
+  const [screen, setScreen] = useState<Screen>('map')
   const [save, setSave] = useState<Save>(load)
   const saveRef = useRef(save)
   const commit = (s: Save) => { saveRef.current = s; setSave(s); persist(s) }
   const [round, setRound] = useState<RoundT>(() => makeRound('word', 0, {}))
-  /** Past the daily goal: paths still play, but end without a present. */
+  /** Past the daily goal: paths still play, but she stays where she is on the map. */
   const [free, setFree] = useState(false)
-  const [gift, setGift] = useState('')
-  const [opened, setOpened] = useState(false)
+  /** Back on the map straight after a finished path: she walks to the landmark she just earned. */
+  const [arriving, setArriving] = useState(false)
   const order = useRef<Mode[]>(MODES)
   const missed = useRef(false)
   const [done, setDone] = useState(0)
@@ -147,16 +145,22 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     const k = statKey(round), st = saveRef.current.stats[k] ?? { ok: 0, miss: 0 }
     commit({ ...saveRef.current, stats: { ...saveRef.current.stats, [k]: missed.current ? { ...st, miss: st.miss + 1 } : { ...st, ok: st.ok + 1 } } })
     later(() => {
-      if (n < STONES) return next(n)
-      if (free) { setScreen('start'); return }
-      // The sticker is saved now, so closing the app before opening the present doesn't lose it.
+      if (n < STEPS) return next(n)
+      if (free) { setArriving(false); setScreen('map'); return }
+      // Saved before the walk, so closing the app mid-celebration doesn't lose the landmark.
       const s = fresh(saveRef.current)
-      const fresh1 = STICKERS.filter((x) => !s.stickers.includes(x))
-      const sticker = pick(fresh1.length ? fresh1 : STICKERS)
-      commit({ ...s, today: [...s.today, sticker], stickers: fresh1.length ? [...s.stickers, sticker] : s.stickers })
-      setGift(sticker); setOpened(false); setMascot('celebrate'); setScreen('gift')
+      commit({ ...s, today: [...s.today, nextMark(s.legs)], legs: s.legs + 1 })
+      setArriving(true); setScreen('map')
     }, 1500)
   }
+
+  // For walking through a path by hand in development: __solve() answers the current step correctly.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return
+    const w = window as unknown as { __solve?: () => void }
+    w.__solve = () => { if (stageRef.current && !solved) judge(true, stageRef.current) }
+    return () => { delete w.__solve }
+  })
 
   const candidates = round.mode === 'word' ? LETTERS : NUMERALS
   const letters = [...round.answer]
@@ -185,7 +189,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     if (s !== saveRef.current) commit(s)
     setFree(s.today.length >= cfg.dailyGoal)
     order.current = shuffle([...MODES, ...MODES])
-    setDone(0); setScreen('play'); next(0)
+    setArriving(false); setDone(0); setScreen('play'); next(0)
   }
 
   // Tapping the bear a few times in quick succession calls the dog in.
@@ -199,13 +203,12 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   }
 
   const stageRef = useRef<HTMLDivElement>(null)
-  const openGift = () => {
-    if (opened) return
-    setOpened(true); sfx.correct()
-    if (stageRef.current) burst(stageRef.current, 160)
+  /** She has walked up to the new landmark: celebrate it, then hand the map back. */
+  const arrived = (mark: Element) => {
+    sfx.correct(); burst(mark, 140)
+    later(() => sfx.yip(), 500)
+    later(() => setArriving(false), 1600)
   }
-  /** After a present: straight into the next path, until the day's goal is met. */
-  const afterGift = () => { if (goalMet) { sfx.pop(); setScreen('start') } else start() }
 
   const tileState = (o: string): TileState => (solved && o === expected ? 'correct' : locked ? 'locked' : 'idle')
   const tileColor = (i: number) => (cfg.tileColors === 'rainbow' ? palette.tiles[i % palette.tiles.length] : palette.surface)
@@ -242,42 +245,49 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   return (
       <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
         <div className="blob b1" /><div className="blob b2" />
-        <Dog active={screen === 'play' || screen === 'start'} poke={poke} />
+        <Dog active={!arriving} poke={poke} />
 
-        {screen === 'start' && (
-          <div className="center">
+        {screen === 'map' && (
+          <>
+            <TripMap key={arriving ? `walk${save.legs}` : 'home'} at={arriving ? ((save.legs - 1) % TOTAL_LEGS) + 1 : save.legs % TOTAL_LEGS}
+              arriving={arriving} onArrived={arrived} />
             <div className="today">
               {Array.from({ length: cfg.dailyGoal }, (_, i) => (
                 save.today[i]
                   ? <motion.img key={i} src={moji(save.today[i])} alt="" initial={{ scale: 0 }} animate={{ scale: 1 }}
                       transition={{ type: 'spring', stiffness: 260, damping: 14, delay: i * 0.1 }} />
-                  : <Gift key={i} />
+                  : <span key={i} />
               ))}
             </div>
-            <Mascot state={goalMet ? 'sleep' : 'idle'} onTap={tapBear} />
-            <motion.button
-              className="play" data-small={goalMet} onPointerDown={start}
-              initial={{ scale: 0 }} animate={{ scale: [1, 1.07, 1] }} whileTap={{ scale: 0.88 }}
-              transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            >
-              <svg viewBox="0 0 100 100"><path d="M38 26 L76 50 L38 74 Z" fill="#fff" stroke="#fff" strokeWidth="10" strokeLinejoin="round" /></svg>
-            </motion.button>
-            <motion.button className="album-btn" whileTap={{ scale: 0.88 }} onPointerDown={() => { sfx.pop(); setScreen('album') }} aria-label="album">
-              <img src={moji('2B50')} alt="" />
-            </motion.button>
-          </div>
+            <div className="home-bear"><Mascot state={goalMet ? 'sleep' : arriving ? 'celebrate' : 'idle'} onTap={tapBear} /></div>
+            {!arriving && (
+              <motion.button
+                className="play" data-small={goalMet} onPointerDown={start}
+                initial={{ scale: 0 }} animate={{ scale: [1, 1.07, 1] }} whileTap={{ scale: 0.88 }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+              >
+                <svg viewBox="0 0 100 100"><path d="M38 26 L76 50 L38 74 Z" fill="#fff" stroke="#fff" strokeWidth="10" strokeLinejoin="round" /></svg>
+              </motion.button>
+            )}
+          </>
         )}
 
         {screen === 'play' && (
           <>
             <div className="stones">
-              {Array.from({ length: STONES }, (_, i) => (
+              {Array.from({ length: STEPS }, (_, i) => (
                 <motion.div
-                  key={i} className="stone" data-done={i < done} data-now={i === done}
+                  key={i} className="stone" data-done={i < done}
                   animate={{ scale: i < done ? [1, 1.35, 1] : 1 }} transition={{ duration: 0.4 }}
-                />
+                >
+                  {i === done && <motion.img layoutId="walker" className="mini-walker" src={`${import.meta.env.BASE_URL}dog/full.webp`} alt=""
+                    transition={{ type: 'spring', stiffness: 260, damping: 20 }} />}
+                </motion.div>
               ))}
-              {free ? <img className="goal" src={moji('2B50')} alt="" /> : <Gift className="goal" />}
+              <div className="goal">
+                <img src={moji(free ? '2B50' : nextMark(save.legs))} alt="" />
+                {done >= STEPS && <motion.img layoutId="walker" className="mini-walker" src={`${import.meta.env.BASE_URL}dog/full.webp`} alt="" />}
+              </div>
             </div>
             {cfg.input === 'draw' ? (
               <div className="body draw">
@@ -297,36 +307,6 @@ export function Stage({ cfg }: { cfg: Cfg }) {
               </div>
             )}
           </>
-        )}
-
-        {screen === 'gift' && (
-          <div className="center">
-            <Mascot state="celebrate" />
-            {opened ? (
-              <motion.img className="big-goal" src={moji(gift)} alt="" onPointerDown={afterGift}
-                initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 180, damping: 9 }} />
-            ) : (
-              <motion.div className="big-goal" initial={{ scale: 0 }} animate={{ scale: 1, rotate: [0, -5, 5, -3, 3, 0] }}
-                transition={{ scale: { type: 'spring', stiffness: 180, damping: 10 }, rotate: { duration: 1.2, repeat: Infinity, repeatDelay: 0.8 } }}>
-                <Gift onTap={openGift} />
-              </motion.div>
-            )}
-          </div>
-        )}
-
-        {screen === 'album' && (
-          <div className="album">
-            <motion.button className="pbtn back" whileTap={{ scale: 0.85 }} onPointerDown={() => { sfx.pop(); setScreen('start') }} aria-label="back">
-              <svg viewBox="0 0 100 100"><path d="M58 26 L34 50 L58 74" /></svg>
-            </motion.button>
-            <div className="stickers">
-              {STICKERS.map((c, i) => (
-                <motion.img key={c} src={moji(c)} alt="" draggable={false} data-owned={save.stickers.includes(c)}
-                  initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: i * 0.012 }} />
-              ))}
-            </div>
-          </div>
         )}
       </div>
   )

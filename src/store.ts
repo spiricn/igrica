@@ -3,10 +3,10 @@ export interface Stat { ok: number; miss: number }
 export interface Save {
   /** Local calendar day `today` belongs to. */
   day: string
-  /** Stickers earned today, one per opened present. */
+  /** Landmarks reached today, one per finished path. */
   today: string[]
-  /** Every sticker ever earned (the album). */
-  stickers: string[]
+  /** Paths finished in all: how far along the map she is. */
+  legs: number
   /** Per-question results, keyed like `word:РИБА`, `add:2+3`, `sub:7-4`. */
   stats: Record<string, Stat>
 }
@@ -21,10 +21,13 @@ const dayNow = () => {
 export const fresh = (s: Save): Save => (s.day === dayNow() ? s : { ...s, day: dayNow(), today: [] })
 
 export function load(): Save {
-  const empty: Save = { day: dayNow(), today: [], stickers: [], stats: {} }
+  const empty: Save = { day: dayNow(), today: [], legs: 0, stats: {} }
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? fresh({ ...empty, ...(JSON.parse(raw) as Partial<Save>) }) : empty
+    if (!raw) return empty
+    // saves from before the map counted stickers instead: each one was a finished path
+    const { stickers, ...old } = JSON.parse(raw) as Partial<Save> & { stickers?: string[] }
+    return fresh({ ...empty, legs: stickers?.length ?? 0, ...old })
   } catch { return empty }
 }
 
