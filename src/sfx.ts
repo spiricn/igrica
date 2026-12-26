@@ -9,6 +9,17 @@ function ac() {
   return ctx
 }
 
+/** Everything plays through here: turned down, with the sharp top end rolled off. */
+let master: AudioNode | undefined
+function out() {
+  if (master) return master
+  const c = ac(), g = c.createGain(), f = c.createBiquadFilter()
+  g.gain.value = 0.5
+  f.type = 'lowpass'; f.frequency.value = 2800; f.Q.value = 0.3
+  g.connect(f).connect(c.destination)
+  return (master = g)
+}
+
 function tone(f0: number, f1: number, at: number, dur: number, type: OscillatorType = 'sine', vol = 0.18) {
   const c = ac(), t = c.currentTime + at
   const o = c.createOscillator(), g = c.createGain()
@@ -18,7 +29,7 @@ function tone(f0: number, f1: number, at: number, dur: number, type: OscillatorT
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(vol, t + 0.012)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g).connect(c.destination)
+  o.connect(g).connect(out())
   o.start(t); o.stop(t + dur + 0.02)
 }
 
@@ -33,14 +44,14 @@ function noise(at: number, dur: number, f0: number, f1: number, vol: number) {
   const g = c.createGain()
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.4)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  src.connect(f).connect(g).connect(c.destination); src.start(t)
+  src.connect(f).connect(g).connect(out()); src.start(t)
 }
 
 export const sfx = {
   tap() { if (enabled) tone(520, 380, 0, 0.07, 'triangle', 0.15) },
   correct() {
     if (!enabled) return
-    tone(660, 660, 0, 0.16); tone(880, 880, 0.11, 0.18); tone(1320, 1320, 0.22, 0.32, 'sine', 0.14)
+    tone(523, 523, 0, 0.18); tone(659, 659, 0.12, 0.2); tone(784, 784, 0.24, 0.36, 'sine', 0.15)
   },
   pop() { if (enabled) tone(900, 180, 0, 0.11, 'sine', 0.25) },
   // ── the dog ──
@@ -49,12 +60,12 @@ export const sfx = {
   /** Two squeaky barks. */
   yip() {
     if (!enabled) return
-    tone(900, 420, 0, 0.09, 'square', 0.1); tone(1050, 460, 0.16, 0.11, 'square', 0.1)
+    tone(780, 420, 0, 0.1, 'triangle', 0.13); tone(880, 460, 0.16, 0.12, 'triangle', 0.13)
   },
   /** Little paws running. */
   patter() {
     if (!enabled) return
-    for (let i = 0; i < 22; i++) tone(i % 2 ? 420 : 330, 180, i * 0.075, 0.035, 'triangle', 0.16)
+    for (let i = 0; i < 22; i++) tone(i % 2 ? 420 : 330, 180, i * 0.075, 0.035, 'triangle', 0.11)
   },
   /** A cartoon yelp, kept soft on the ears: swoops up and trails off as she runs away. */
   scream() {
@@ -74,12 +85,12 @@ export const sfx = {
     g.gain.exponentialRampToValueAtTime(0.11, t + 0.1)
     g.gain.setValueAtTime(0.11, t + 0.35)
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-    o.connect(f).connect(g).connect(c.destination)
+    o.connect(f).connect(g).connect(out())
     o.start(t); lfo.start(t); o.stop(t + dur + 0.02); lfo.stop(t + dur + 0.02)
   },
   /** Sniff, sniff, sniff. */
   sniff() {
     if (!enabled) return
-    for (const at of [0.55, 0.9, 1.25]) noise(at, 0.2, 900, 2600, 0.2)
+    for (const at of [0.55, 0.9, 1.25]) noise(at, 0.2, 700, 1800, 0.14)
   },
 }

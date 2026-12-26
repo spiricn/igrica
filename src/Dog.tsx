@@ -7,10 +7,11 @@ type Kind = 'peek' | 'scurry' | 'nose' | 'scare'
 type Side = 'bottom' | 'top' | 'left' | 'right'
 interface Gag { id: number; kind: Kind; side: Side; at: number; flip: boolean }
 
-const KINDS: Kind[] = ['peek', 'peek', 'scurry', 'scurry', 'nose', 'scare', 'scare']
+const KINDS: Kind[] = ['peek', 'peek', 'scurry', 'scurry', 'nose', 'scare']
 const SIDES: Side[] = ['bottom', 'bottom', 'left', 'right', 'top']
-const FIRST_MS = [12_000, 25_000] as const
-const NEXT_MS = [35_000, 80_000] as const
+// rare enough to stay a surprise: a first visit after a minute or so, then every few minutes
+const FIRST_MS = [50_000, 100_000] as const
+const NEXT_MS = [120_000, 240_000] as const
 const img = (name: string) => `${import.meta.env.BASE_URL}dog/${name}.webp`
 const between = ([lo, hi]: readonly [number, number]) => lo + Math.random() * (hi - lo)
 const pick = <T,>(xs: T[]) => xs[Math.floor(Math.random() * xs.length)]
@@ -80,15 +81,15 @@ export function Dog({ active, poke }: { active: boolean; poke: number }) {
   }
 
   if (gag.kind === 'scare') {
-    // she wanders in, gets a fright, screams and bolts
+    // she wanders in, gets a fright, yelps with a little shiver and slips away upwards
     return (
       <motion.div key={gag.id} className="dog scare" style={{ left: `${10 + gag.at * 0.75}cqw` }}
         initial={{ y: '120%', scale: 1 }}
-        animate={{ y: ['120%', '0%', '0%', '-8%', '-420%'], scale: [1, 1, 1, 1.25, 0.7] }}
-        transition={{ duration: 2.3, times: [0, 0.2, 0.3, 0.85, 1], ease: 'easeInOut' }} onAnimationComplete={done}>
+        animate={{ y: ['120%', '0%', '0%', '-5%', '-420%'], scale: [1, 1, 1, 1.08, 0.85] }}
+        transition={{ duration: 2.8, times: [0, 0.2, 0.3, 0.72, 1], ease: 'easeInOut' }} onAnimationComplete={done}>
         <motion.img src={img('scared')} alt="" draggable={false}
-          animate={{ x: ['0%', '0%', '-5%', '5%', '-5%', '5%', '0%'], rotate: [0, 0, -7, 7, -7, 7, 0] }}
-          transition={{ duration: 0.16, repeat: Infinity, delay: 0.65 }} />
+          animate={{ rotate: [0, -3, 3, -3, 0] }}
+          transition={{ duration: 0.5, repeat: 2, delay: 0.75, ease: 'easeInOut' }} />
       </motion.div>
     )
   }
