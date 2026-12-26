@@ -100,8 +100,8 @@ button { font: inherit; color: inherit; }
 .album-btn img { width: 72%; display: block; margin: auto; }
 svg.goal { display: block; }
 div.big-goal svg { width: 100%; display: block; }
-.album { grid-row: 1 / -1; position: relative; display: grid; place-items: center; padding: 6cqw 12cqw; }
+.album { grid-row: 1 / -1; position: relative; display: grid; place-items: center; padding: 4cqw 0 0; }
 .album .back { position: absolute; left: 3cqw; top: 3cqw; }
-.stickers { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5cqw; }
-.stickers img { width: 15cqw; filter: drop-shadow(0 .6cqw .5cqw rgb(0 0 0 / .15)); }
+.stickers { display: grid; grid-template-columns: repeat(10, 7.4cqw); gap: 1.1cqw; }
+.stickers img { width: 100%; display: block; filter: drop-shadow(0 .4cqw .3cqw rgb(0 0 0 / .15)); }
 .stickers img[data-owned=false] { filter: brightness(0); opacity: .1; }

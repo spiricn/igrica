@@ -90,5 +90,11 @@ export const NUMERALS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
 export const NUM_WORDS = ['нула', 'један', 'два', 'три', 'четири', 'пет', 'шест', 'седам', 'осам', 'девет', 'десет']
 export const PICS = ['1F34E', '1F986', '2B50', '1F388', '1F41F', '1F431', '1F33C', '1F697', '1F98B']
 /** Everything a present can hold; the album shows all of them. */
-export const STICKERS = PICS
+export const STICKERS = [
+  ...PICS,
+  '1F436', '1F430', '1F43B', '1F981', '1F418', '1F992', '1F422', '1F438', '1F427', '1F989', '1F41D', '1F41E',
+  '1F40C', '1F42C', '1F433', '1F419', '1F984', '1F995', '1F353', '1F34C', '1F349', '1F352', '1F366', '1F36D',
+  '1F382', '1F369', '1F308', '1F31E', '1F319', '1F680', '1F682', '2708', '26F5', '1F6B2', '1F68C', '1F681',
+  '26BD', '1F3B8', '1F941', '1F451', '1F48E', '1F3A8', '1F9F8', '1F344', '1F335', '1F333', '1F33B', '1F340',
+]
 export const moji = (code: string) => `${import.meta.env.BASE_URL}openmoji/${code}.svg`

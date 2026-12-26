@@ -303,7 +303,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
             <div className="stickers">
               {STICKERS.map((c, i) => (
                 <motion.img key={c} src={moji(c)} alt="" draggable={false} data-owned={save.stickers.includes(c)}
-                  initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: i * 0.03 }} />
+                  initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 16, delay: i * 0.012 }} />
               ))}
             </div>
           </div>
