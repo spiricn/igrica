@@ -11,6 +11,7 @@ import { DrawPad } from './DrawPad.tsx'
 import { judge as judgeInk } from './recognizer/index.ts'
 import type { Pt } from './recognizer/index.ts'
 import { Gift } from './Gift.tsx'
+import { Dog } from './Dog.tsx'
 import { KEY, fresh, load, persist, weight } from './store.ts'
 import type { Save } from './store.ts'
 import { LETTERS, NUMERALS, PALETTES, STICKERS, WORDS, moji } from './theme.ts'
@@ -229,6 +230,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   return (
       <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
         <div className="blob b1" /><div className="blob b2" />
+        <Dog active={screen === 'play' || screen === 'start'} />
 
         {screen === 'start' && (
           <div className="center">

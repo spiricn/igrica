@@ -46,6 +46,19 @@ button { font: inherit; color: inherit; }
 .equation { font-size: 9cqw; font-weight: var(--gw); line-height: 1; letter-spacing: .04em; }
 .equation .q { color: var(--primary); }
 
+/* ── the dog's cameos: always on top, never in the way of a tap ── */
+.dog { position: absolute; z-index: 20; pointer-events: none; }
+.dog img { display: block; width: 100%; }
+.dog.scurry { left: 0; bottom: -1.5cqw; width: 24cqw; }
+.dog.nose { left: 27cqw; bottom: 10cqw; width: 46cqw; }
+.dog.nose img { border-radius: 50%; box-shadow: 0 0 0 1.2cqw var(--surface), 0 2cqw 4cqw rgb(0 0 0 / .25); }
+.dog.scare { bottom: 6cqw; width: 24cqw; }
+.dog.peek { width: 22cqw; overflow: hidden; }
+.dog.peek[data-side=bottom] { bottom: 0; }
+.dog.peek[data-side=top] { top: 0; rotate: 180deg; }
+.dog.peek[data-side=left] { left: -3.5cqw; rotate: 90deg; }
+.dog.peek[data-side=right] { right: -3.5cqw; rotate: -90deg; }
+
 /* ── answer inputs ── */
 .body { position: relative; min-height: 0; display: grid; }
 .body.draw { grid-template-columns: 1fr auto; align-items: center; padding: 1cqw 5cqw 3cqw 3cqw; gap: 2cqw; }
