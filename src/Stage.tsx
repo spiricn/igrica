@@ -43,7 +43,8 @@ function pickW<T>(xs: T[], w: (x: T) => number) {
 }
 
 const COUNTS = Array.from({ length: 10 }, (_, i) => i + 1)
-const SUMS = [1, 2, 3, 4].flatMap((a) => Array.from({ length: 5 - a }, (_, i) => [a, i + 1] as const))
+const MAX_SUM = 10
+const SUMS = Array.from({ length: MAX_SUM - 1 }, (_, i) => i + 1).flatMap((a) => Array.from({ length: MAX_SUM - a }, (_, i) => [a, i + 1] as const))
 const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : `${r.mode}:${r.answer}`)
 
 /** Questions she has missed are weighted up; the one just asked is never repeated back to back. */
