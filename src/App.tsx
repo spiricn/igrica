@@ -1,10 +1,19 @@
 import { useEffect } from 'react'
 import { Stage } from './Stage.tsx'
+import { music } from './music.ts'
 import { setSound } from './sfx.ts'
 import { DEFAULT_CFG, themeVars } from './theme.ts'
 
 export default function App() {
   useEffect(() => { setSound(DEFAULT_CFG.sound) }, [])
+  // Background music: starts with the first tap (a browser plays nothing before one) and rests while the game is out of sight.
+  useEffect(() => {
+    const play = () => { if (!document.hidden) music.start() }
+    const rest = () => { if (document.hidden) music.stop(); else play() }
+    document.addEventListener('pointerdown', play)
+    document.addEventListener('visibilitychange', rest)
+    return () => { document.removeEventListener('pointerdown', play); document.removeEventListener('visibilitychange', rest); music.stop() }
+  }, [])
   // On a tablet whose browser can't install the game as an app, the first tap takes the whole screen instead,
   // and so does any later tap after she has swiped her way out of it.
   useEffect(() => {

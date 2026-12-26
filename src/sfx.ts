@@ -3,6 +3,10 @@ let ctx: AudioContext | undefined
 let enabled = true
 export const setSound = (on: boolean) => { enabled = on }
 
+export const soundOn = () => enabled
+/** The one audio clock everything plays on (the music uses it too). */
+export const audio = () => ac()
+
 function ac() {
   ctx ??= new AudioContext()
   if (ctx.state === 'suspended') void ctx.resume()
