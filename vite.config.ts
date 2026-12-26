@@ -26,10 +26,10 @@ export default defineConfig({
           { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      // precache the app, voice clips, emoji and recognizer model so the game plays offline
+      // precache the app, emoji and recognizer model so the game plays offline
       workbox: {
         // fonts: only the Latin and Cyrillic subsets; the other ~600 font files stay online-only
-        globPatterns: ['**/*.{js,css,html,svg,png,mp3,json,bin}', 'assets/*-{latin,latin-ext,cyrillic,cyrillic-ext}-*.woff2'],
+        globPatterns: ['**/*.{js,css,html,svg,png,json,bin}', 'assets/*-{latin,latin-ext,cyrillic,cyrillic-ext}-*.woff2'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
       },
     }),

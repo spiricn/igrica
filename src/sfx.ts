@@ -1,7 +1,7 @@
-// Placeholder synth SFX + Web Speech prompt. Real app: Howler + recorded clips.
+// Synth sound effects. The game has no spoken prompts: every round is shown, not said.
 let ctx: AudioContext | undefined
 let enabled = true
-export const setSound = (on: boolean) => { enabled = on; if (!on) stopSpeech() }
+export const setSound = (on: boolean) => { enabled = on }
 
 function ac() {
   ctx ??= new AudioContext()
@@ -43,25 +43,4 @@ export const sfx = {
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     src.connect(f).connect(g).connect(c.destination); src.start(t)
   },
-}
-
-// Pre-rendered prompt clips (scripts/gen-voice.py) for browsers without a Serbian voice.
-let clips: Record<string, string> = {}
-void fetch(`${import.meta.env.BASE_URL}voice/manifest.json`).then((r) => r.json()).then((m) => { clips = m }).catch(() => {})
-let clip: HTMLAudioElement | undefined
-const stopSpeech = () => { clip?.pause(); clip = undefined; window.speechSynthesis?.cancel() }
-const serbianVoice = () => window.speechSynthesis?.getVoices().find((v) => v.lang.toLowerCase().startsWith('sr'))
-
-export function speak(text: string) {
-  stopSpeech()
-  if (!enabled) return
-  const voice = serbianVoice()
-  if (voice) {
-    const u = new SpeechSynthesisUtterance(text)
-    u.voice = voice; u.lang = voice.lang; u.rate = 0.85; u.pitch = 1.15
-    speechSynthesis.speak(u)
-  } else if (clips[text]) {
-    clip = new Audio(`${import.meta.env.BASE_URL}voice/${clips[text]}`)
-    void clip.play().catch(() => {})
-  }
 }

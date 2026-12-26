@@ -1,28 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CSSProperties } from 'react'
 import confetti from 'canvas-confetti'
 import { motion } from 'motion/react'
 import { Mascot } from './Mascot.tsx'
 import type { MascotState } from './Mascot.tsx'
 import { Tile } from './Tile.tsx'
 import type { TileState } from './Tile.tsx'
-import { sfx, speak } from './sfx.ts'
+import { sfx } from './sfx.ts'
 import { DrawPad } from './DrawPad.tsx'
 import { judge as judgeInk } from './recognizer/index.ts'
 import type { Pt } from './recognizer/index.ts'
 import { Gift } from './Gift.tsx'
 import { KEY, fresh, load, persist, weight } from './store.ts'
 import type { Save } from './store.ts'
-import { LETTERS, NUMERALS, NUM_WORDS, PALETTES, PICS, STICKERS, moji } from './theme.ts'
+import { LETTERS, NUMERALS, PALETTES, PICS, STICKERS, WORDS, moji } from './theme.ts'
 import type { Cfg } from './theme.ts'
 
-type Mode = 'letter' | 'count' | 'add'
+type Mode = 'word' | 'count' | 'add'
 type Screen = 'start' | 'play' | 'gift' | 'album'
-const MODES: Mode[] = ['letter', 'count', 'add']
+const MODES: Mode[] = ['word', 'count', 'add']
 const STONES = 6
+const FIRST_WORD_LEN = 4
+const WORDS_PER_EXTRA_LETTER = 4
 interface RoundT {
   key: number
   mode: Mode
-  prompt: string
+  /** A numeral, or for a word round the whole word, written one letter at a time. */
   answer: string
   pic: string
   a: number
@@ -47,16 +50,20 @@ const statKey = (r: RoundT) => (r.mode === 'add' ? `add:${r.a}+${r.b}` : `${r.mo
 function makeRound(mode: Mode, key: number, stats: Save['stats'], prev?: RoundT): RoundT {
   const base = { key, mode, pic: pick(PICS), a: 0, b: 0 }
   const last = prev?.mode === mode ? statKey(prev) : ''
-  if (mode === 'letter') {
-    const target = pickW(LETTERS.filter((l) => `letter:${l}` !== last), (l) => weight(stats[`letter:${l}`]))
-    return { ...base, prompt: `Напиши ${target}`, answer: target }
+  if (mode === 'word') {
+    // Short words first; each few words she has got right lets a longer length in.
+    const known = WORDS.filter((w) => (stats[`word:${w.word}`]?.ok ?? 0) > 0).length
+    const maxLen = FIRST_WORD_LEN + Math.floor(known / WORDS_PER_EXTRA_LETTER)
+    const pool = WORDS.filter((w) => w.word.length <= maxLen && `word:${w.word}` !== last)
+    const w = pickW(pool, (x) => weight(stats[`word:${x.word}`]))
+    return { ...base, pic: w.pic, answer: w.word }
   }
   if (mode === 'count') {
     const n = pickW(COUNTS.filter((c) => `count:${c}` !== last), (c) => weight(stats[`count:${c}`]))
-    return { ...base, a: n, prompt: 'Колико их је?', answer: String(n) }
+    return { ...base, a: n, answer: String(n) }
   }
   const [a, b] = pickW(SUMS.filter(([x, y]) => `add:${x}+${y}` !== last), ([x, y]) => weight(stats[`add:${x}+${y}`]))
-  return { ...base, a, b, prompt: `${NUM_WORDS[a]} плус ${NUM_WORDS[b]}. Колико их је сада?`, answer: String(a + b) }
+  return { ...base, a, b, answer: String(a + b) }
 }
 
 function Objects({ n, pic, from = 0, delay = 0 }: { n: number; pic: string; from?: number; delay?: number }) {
@@ -79,7 +86,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   const [save, setSave] = useState<Save>(load)
   const saveRef = useRef(save)
   const commit = (s: Save) => { saveRef.current = s; setSave(s); persist(s) }
-  const [round, setRound] = useState<RoundT>(() => makeRound('letter', 0, {}))
+  const [round, setRound] = useState<RoundT>(() => makeRound('word', 0, {}))
   /** Past the daily goal: paths still play, but end without a present. */
   const [free, setFree] = useState(false)
   const [gift, setGift] = useState('')
@@ -89,10 +96,11 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   const [done, setDone] = useState(0)
   const [locked, setLocked] = useState(true)
   const [solved, setSolved] = useState(false)
+  /** Word rounds: how many letters of the word are written so far. */
+  const [pos, setPos] = useState(0)
   const [wiggles, setWiggles] = useState<Record<string, number>>({})
   const [padWiggle, setPadWiggle] = useState(0)
   const [mascot, setMascot] = useState<MascotState>('idle')
-  const streak = useRef(0)
   const timers = useRef<number[]>([])
   const later = (fn: () => void, ms: number) => { timers.current.push(window.setTimeout(fn, ms)) }
   const clearTimers = () => { timers.current.forEach(clearTimeout); timers.current = [] }
@@ -109,16 +117,15 @@ export function Stage({ cfg }: { cfg: Cfg }) {
 
   const next = (n: number) => {
     setRound((prev) => makeRound(order.current[n % order.current.length], Date.now(), saveRef.current.stats, n ? prev : undefined))
-    setSolved(false); setWiggles({}); setPadWiggle(0); setLocked(true); setMascot('idle')
-    streak.current = 0; missed.current = false
+    setSolved(false); setPos(0); setWiggles({}); setPadWiggle(0); setLocked(true); setMascot('idle')
+    missed.current = false
   }
 
-  // Round start: prompt plays, input stays locked until it is (roughly) done.
+  // Round start: input stays locked until the scene has (roughly) finished arriving.
   useEffect(() => {
     if (screen !== 'play') return
-    speak(round.prompt)
     const w = round.mode === 'add' ? window.setTimeout(() => sfx.whoosh(), 650) : 0
-    const t = window.setTimeout(() => { setLocked(false); setMascot('listening') }, round.mode === 'add' ? 1500 : 1000)
+    const t = window.setTimeout(() => { setLocked(false); setMascot('listening') }, round.mode === 'add' ? 1500 : 600)
     return () => { clearTimeout(t); clearTimeout(w) }
   }, [round, screen])
 
@@ -131,12 +138,16 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     })
   }
 
-  // No hints: a wrong answer wiggles and she tries again. Three in a row just replays the prompt.
+  // No hints: a wrong answer wiggles and she tries again.
   const judge = (ok: boolean, el: HTMLElement) => {
     if (!ok) {
       missed.current = true
       setMascot('wrong'); later(() => setMascot((m) => (m === 'wrong' ? 'listening' : m)), 700)
-      if (++streak.current % 3 === 0) speak(round.prompt)
+      return
+    }
+    if (round.mode === 'word' && pos + 1 < letters.length) {
+      // letter accepted: it drops into its slot and the pad clears for the next one
+      sfx.pop(); setPos(pos + 1); setPadWiggle(0); setMascot('listening')
       return
     }
     sfx.correct(); burst(el, 45)
@@ -157,18 +168,21 @@ export function Stage({ cfg }: { cfg: Cfg }) {
     }, 1500)
   }
 
-  const candidates = round.mode === 'letter' ? LETTERS : NUMERALS
+  const candidates = round.mode === 'word' ? LETTERS : NUMERALS
+  const letters = [...round.answer]
+  /** What she has to write right now: the next letter of the word, or the number. */
+  const expected = round.mode === 'word' ? letters[pos] : round.answer
 
   const key = (opt: string, el: HTMLElement) => {
     if (locked || solved) return
     sfx.tap()
-    if (opt !== round.answer) setWiggles((w) => ({ ...w, [opt]: (w[opt] ?? 0) + 1 }))
-    judge(opt === round.answer, el)
+    if (opt !== expected) setWiggles((w) => ({ ...w, [opt]: (w[opt] ?? 0) + 1 }))
+    judge(opt === expected, el)
   }
 
   const ink = async (strokes: Pt[][], el: HTMLElement, final: boolean) => {
     if (locked || solved) return
-    const { ok } = await judgeInk('model', strokes, candidates, round.answer, cfg.match)
+    const { ok } = await judgeInk('model', strokes, candidates, expected, cfg.match)
     if (!ok && !final) return
     if (!ok) setPadWiggle((w) => w + 1)
     judge(ok, el)
@@ -193,16 +207,26 @@ export function Stage({ cfg }: { cfg: Cfg }) {
   /** After a present: straight into the next path, until the day's goal is met. */
   const afterGift = () => { if (goalMet) { sfx.pop(); setScreen('start') } else start() }
 
-  const tileState = (o: string): TileState => (solved && o === round.answer ? 'correct' : locked ? 'locked' : 'idle')
+  const tileState = (o: string): TileState => (solved && o === expected ? 'correct' : locked ? 'locked' : 'idle')
   const tileColor = (i: number) => (cfg.tileColors === 'rainbow' ? palette.tiles[i % palette.tiles.length] : palette.surface)
 
   const scene = (
     <div className="scene" key={round.key}>
-      {round.mode === 'letter' && (
-        <motion.button className="bubble" whileTap={{ scale: 0.9 }} onPointerDown={() => speak(round.prompt)}
-          initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
-          <img src={moji('1F50A')} alt="" />
-        </motion.button>
+      {round.mode === 'word' && (
+        <>
+          <motion.img className="wpic" src={moji(round.pic)} alt="" draggable={false}
+            initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }} />
+          <div className="slots" style={{ '--n': letters.length } as CSSProperties}>
+            {letters.map((l, i) => {
+              const on = solved || i < pos
+              return (
+                <span key={i} className="slot" data-on={on} data-now={!solved && i === pos}>
+                  {on && <motion.b initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 14 }}>{l}</motion.b>}
+                </span>
+              )
+            })}
+          </div>
+        </>
       )}
       {round.mode === 'count' && <Objects n={round.a} pic={round.pic} />}
       {round.mode === 'add' && (
@@ -218,7 +242,7 @@ export function Stage({ cfg }: { cfg: Cfg }) {
       )}
     </div>
   )
-  const bear = <div className="mascot-wrap"><Mascot state={mascot} onTap={() => speak(round.prompt)} /></div>
+  const bear = <div className="mascot-wrap"><Mascot state={mascot} /></div>
 
   return (
       <div ref={stageRef} className={`stage tiles-${cfg.tileStyle}`}>
@@ -263,13 +287,13 @@ export function Stage({ cfg }: { cfg: Cfg }) {
             {cfg.input === 'draw' ? (
               <div className="body draw">
                 <div className="side">{scene}{bear}</div>
-                <DrawPad key={round.key} locked={locked} solvedGlyph={solved ? round.answer : undefined} wiggle={padWiggle}
+                <DrawPad key={`${round.key}:${pos}`} locked={locked} solvedGlyph={solved ? expected : undefined} wiggle={padWiggle}
                   auto={cfg.submit === 'auto'} pauseMs={cfg.pauseMs} onSubmit={ink} onInk={() => sfx.tap()} />
               </div>
             ) : (
               <div className="body keys">
                 <div className="mid">{bear}{scene}</div>
-                <div className={`keyboard ${round.mode === 'letter' ? 'letters' : 'numbers'}`} key={round.key}>
+                <div className={`keyboard ${round.mode === 'word' ? 'letters' : 'numbers'}`} key={round.key}>
                   {candidates.map((o, i) => (
                     <Tile key={o} glyph={o} color={tileColor(i)} state={tileState(o)} wiggle={wiggles[o] ?? 0}
                       delay={0.1 + i * 0.015} onTap={(el) => key(o, el)} />

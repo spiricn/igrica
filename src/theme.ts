@@ -87,7 +87,21 @@ export function themeVars(cfg: Cfg): CSSProperties {
 
 export const LETTERS = [...'АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ']
 export const NUMERALS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']
-export const NUM_WORDS = ['нула', 'један', 'два', 'три', 'четири', 'пет', 'шест', 'седам', 'осам', 'девет', 'десет']
+/** Picture → the word she writes for it. Only pictures with one obvious name. */
+export const WORDS: { pic: string; word: string }[] = [
+  { pic: '1F436', word: 'ПАС' }, { pic: '1F430', word: 'ЗЕЦ' }, { pic: '1F981', word: 'ЛАВ' }, { pic: '1F40C', word: 'ПУЖ' },
+  { pic: '1F433', word: 'КИТ' }, { pic: '1F682', word: 'ВОЗ' }, { pic: '1F41F', word: 'РИБА' }, { pic: '1F418', word: 'СЛОН' },
+  { pic: '1F438', word: 'ЖАБА' }, { pic: '1F989', word: 'СОВА' }, { pic: '1F308', word: 'ДУГА' }, { pic: '1F697', word: 'АУТО' },
+  { pic: '1F33C', word: 'ЦВЕТ' }, { pic: '1F333', word: 'ДРВО' }, { pic: '1F431', word: 'МАЧКА' }, { pic: '1F986', word: 'ПАТКА' },
+  { pic: '1F41D', word: 'ПЧЕЛА' }, { pic: '1F382', word: 'ТОРТА' }, { pic: '1F31E', word: 'СУНЦЕ' }, { pic: '1F319', word: 'МЕСЕЦ' },
+  { pic: '2708', word: 'АВИОН' }, { pic: '26BD', word: 'ЛОПТА' }, { pic: '1F941', word: 'БУБАЊ' }, { pic: '1F451', word: 'КРУНА' },
+  { pic: '1F388', word: 'БАЛОН' }, { pic: '2B50', word: 'ЗВЕЗДА' }, { pic: '1F34E', word: 'ЈАБУКА' }, { pic: '1F34C', word: 'БАНАНА' },
+  { pic: '1F353', word: 'ЈАГОДА' }, { pic: '1F992', word: 'ЖИРАФА' }, { pic: '1F42C', word: 'ДЕЛФИН' }, { pic: '1F98B', word: 'ЛЕПТИР' },
+  { pic: '1F680', word: 'РАКЕТА' }, { pic: '1F3B8', word: 'ГИТАРА' }, { pic: '1F6B2', word: 'БИЦИКЛ' }, { pic: '1F335', word: 'КАКТУС' },
+  { pic: '1F427', word: 'ПИНГВИН' }, { pic: '1F422', word: 'КОРЊАЧА' }, { pic: '1F68C', word: 'АУТОБУС' }, { pic: '1F344', word: 'ПЕЧУРКА' },
+  { pic: '1F366', word: 'СЛАДОЛЕД' }, { pic: '1F984', word: 'ЈЕДНОРОГ' }, { pic: '1F41E', word: 'БУБАМАРА' }, { pic: '1F349', word: 'ЛУБЕНИЦА' },
+  { pic: '1F681', word: 'ХЕЛИКОПТЕР' },
+]
 export const PICS = ['1F34E', '1F986', '2B50', '1F388', '1F41F', '1F431', '1F33C', '1F697', '1F98B']
 /** Everything a present can hold; the album shows all of them. */
 export const STICKERS = [

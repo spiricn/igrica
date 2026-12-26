@@ -34,11 +34,17 @@ button { font: inherit; color: inherit; }
 .mid { position: relative; display: grid; grid-template-columns: 24cqw 1fr; align-items: center; padding: 0 5cqw 0 3cqw; min-height: 0; }
 .mascot { width: 100%; display: block; overflow: visible; cursor: pointer; }
 .scene { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2cqw; min-height: 0; }
-.bubble {
-  width: 20cqw; height: 20cqw; border: 0; border-radius: 50%; background: var(--surface); cursor: pointer;
-  box-shadow: 0 1cqw 0 rgb(0 0 0 / .12);
+.wpic { width: 22cqw; filter: drop-shadow(0 .8cqw .6cqw rgb(0 0 0 / .15)); }
+.slots { display: flex; justify-content: center; gap: .8cqw; }
+.slot {
+  --w: min(7cqw, calc((46cqw - (var(--n) - 1) * .8cqw) / var(--n)));
+  width: var(--w); height: calc(var(--w) * 1.18); display: grid; place-items: center; border-radius: 1.2cqw;
+  background: var(--surface); box-shadow: 0 .6cqw 0 rgb(0 0 0 / .12);
+  font-family: var(--font); font-weight: var(--gw); font-size: calc(var(--w) * .72); line-height: 1; color: var(--ink);
 }
-.bubble img { width: 70%; }
+.slot[data-now=true] { outline: .6cqw solid var(--primary); outline-offset: .2cqw; }
+.slot[data-on=true] { color: var(--correct); }
+.slot b { font-weight: inherit; display: block; }
 .groups { display: flex; gap: 6cqw; align-items: center; }
 .objects { display: flex; flex-wrap: wrap; justify-content: center; gap: .5cqw; max-width: 42cqw; }
 .objects img { width: 11.5cqw; filter: drop-shadow(0 .5cqw .4cqw rgb(0 0 0 / .15)); }
@@ -50,7 +56,7 @@ button { font: inherit; color: inherit; }
 .body.draw { grid-template-columns: 1fr auto; align-items: center; padding: 1cqw 5cqw 3cqw 3cqw; gap: 2cqw; }
 .side { display: grid; grid-template-rows: 1fr auto; height: 100%; min-height: 0; justify-items: center; }
 .side .mascot-wrap { width: 17cqw; justify-self: start; }
-.draw .bubble { width: 17cqw; height: 17cqw; }
+.draw .wpic { width: 19cqw; }
 .draw .objects { max-width: 40cqw; }
 .draw .objects img { width: 9.2cqw; }
 .draw .groups { gap: 4cqw; }
